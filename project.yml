@@ -39,8 +39,8 @@ targets:
       properties:
         CFBundleDisplayName: 九号调试
         CFBundleName: NinebotDebug
-        CFBundleShortVersionString: "2.6.8"
-        CFBundleVersion: "48"
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         LSRequiresIPhoneOS: true
         NSBluetoothAlwaysUsageDescription: 需要蓝牙来扫描并连接九号电动车仪表，完成认证与固件写入。
         NSBluetoothPeripheralUsageDescription: 需要蓝牙来连接九号电动车仪表。

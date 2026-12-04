@@ -5,6 +5,9 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: macos-15-intel
@@ -22,13 +25,21 @@ jobs:
         run: xcodegen generate
 
       - name: Build (no code signing)
+        id: build
         run: |
+          set -euo pipefail
+          if [ "$GITHUB_EVENT_NAME" = "push" ] && [ "$GITHUB_REF" = "refs/heads/main" ]; then
+            export MARKETING_VERSION="2.6.8.${GITHUB_RUN_NUMBER}"
+          fi
+          echo "MARKETING_VERSION=${MARKETING_VERSION:-2.6.8}" >> "$GITHUB_ENV"
           xcodebuild \
             -project NinebotDebug.xcodeproj \
             -scheme NinebotDebug \
             -configuration Release \
             -sdk iphoneos \
             -derivedDataPath build \
+            MARKETING_VERSION="${MARKETING_VERSION:-2.6.8}" \
+            CURRENT_PROJECT_VERSION="${GITHUB_RUN_NUMBER}" \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
@@ -49,3 +60,42 @@ jobs:
           name: NinebotDebug-unsigned-ipa
           path: NinebotDebug-unsigned.ipa
           retention-days: 30
+
+      - name: Publish rolling release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: ncipollo/release-action@v1
+        with:
+          tag: latest
+          name: Latest unsigned build
+          body: "自动构建的未签名 IPA。安装需要自行签名（Sideloadly / AltStore / ESign）。写入固件有风险，请先跑协议自检。"
+          artifacts: NinebotDebug-unsigned.ipa
+          allowUpdates: true
+          replacesArtifacts: true
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Refresh AltStore source
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          set -euo pipefail
+          SIZE=$(wc -c < NinebotDebug-unsigned.ipa | tr -d ' ')
+          VERSION="${MARKETING_VERSION}"
+          python3 - "$SIZE" "$VERSION" "$GITHUB_RUN_NUMBER" <<'PY'
+          import json, sys, datetime
+          size, version, build = int(sys.argv[1]), sys.argv[2], sys.argv[3]
+          path = 'altstore/source.json'
+          data = json.load(open(path))
+          app = data['apps'][0]
+          app['version'] = version
+          app['buildVersion'] = build
+          app['size'] = size
+          app['versionDate'] = datetime.date.today().isoformat()
+          latest = app['versions'][0]
+          latest.update({"version": version, "buildVersion": build, "size": size,
+                         "date": datetime.date.today().isoformat()})
+          json.dump(data, open(path, 'w'), ensure_ascii=False, indent=2)
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add altstore/source.json
+          git diff --cached --quiet || git commit -m "chore: refresh AltStore source [skip ci]"
+          git push || true

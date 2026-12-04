@@ -1,0 +1,49 @@
+{
+  "name": "NinebotDebug iOS",
+  "identifier": "com.reawork.tftpatcher.source",
+  "subtitle": "九号仪表 BLE 调试 / 固件写入（iOS 移植）",
+  "description": "NinebotDebug 的 iOS 原生移植：Encryption2 认证、DIS/TFT IAP 写入与回滚。需要自签名安装。",
+  "iconURL": "https://raw.githubusercontent.com/Jun28-CncU/NinebotDebug-iOS/main/altstore/icon.png",
+  "headerURL": "",
+  "website": "https://github.com/Jun28-CncU/NinebotDebug-iOS",
+  "tintColor": "#35F0A3",
+  "featuredApps": [
+    "com.reawork.tftpatcher"
+  ],
+  "apps": [
+    {
+      "name": "九号调试",
+      "bundleIdentifier": "com.reawork.tftpatcher",
+      "developerName": "NinebotDebug contributors",
+      "subtitle": "仪表调试与固件写入",
+      "localizedDescription": "扫描并连接九号电动车仪表，完成 Encryption2 认证后写入 DIS/TFT 固件。包含协议自检、SHA-256 白名单校验和两次确认。写入固件有风险，请只在自有车辆上使用。",
+      "iconURL": "https://raw.githubusercontent.com/Jun28-CncU/NinebotDebug-iOS/main/altstore/icon.png",
+      "tintColor": "#35F0A3",
+      "category": "utilities",
+      "screenshots": [],
+      "versions": [
+        {
+          "version": "2.6.8",
+          "buildVersion": "48",
+          "date": "2026-12-04",
+          "downloadURL": "https://github.com/Jun28-CncU/NinebotDebug-iOS/releases/download/latest/NinebotDebug-unsigned.ipa",
+          "size": 7450042,
+          "minOSVersion": "16.0"
+        }
+      ],
+      "appPermissions": {
+        "entitlements": [],
+        "privacy": {
+          "NSBluetoothAlwaysUsageDescription": "需要蓝牙来扫描并连接九号电动车仪表。"
+        }
+      },
+      "version": "2.6.8",
+      "versionDate": "2026-12-04",
+      "versionDescription": "首次发布：协议自检闸门、直连上次设备、新图标。",
+      "downloadURL": "https://github.com/Jun28-CncU/NinebotDebug-iOS/releases/download/latest/NinebotDebug-unsigned.ipa",
+      "size": 7450042,
+      "minOSVersion": "16.0"
+    }
+  ],
+  "news": []
+}
