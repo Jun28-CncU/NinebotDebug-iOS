@@ -300,7 +300,13 @@ final class VehicleBLEClient: NSObject {
             self.highestReceived = -1
         }
         self.emitStatus("正在使用本机保存的密钥认证…")
-        try await authenticate(identity)
+        do {
+            try await authenticate(identity)
+        } catch {
+            self.emitStatus("第一次认证没回应，500ms 后重试…")
+            try await Task.sleep(nanoseconds: 500_000_000)
+            try await authenticate(identity)
+        }
     }
 
     func pair() async throws -> [UInt8] {
@@ -351,7 +357,8 @@ final class VehicleBLEClient: NSObject {
         let reply = try await performRequest(
             initial: false,
             timeout: 6,
-            predicate: { $0.count >= 7 && $0.u8(3) == 0x04 && $0.u8(5) == 0x5D }
+            predicate: { $0.count >= 7 && $0.u8(3) == 0x04 && $0.u8(5) == 0x5D },
+            teardownOnTimeout: false
         ) {
             try self.sendEncryptedRequest(Hex.data("5AA50E3E045D00") + identity.serialBytes)
         }
@@ -677,6 +684,7 @@ final class VehicleBLEClient: NSObject {
         timeout: TimeInterval,
         predicate: @escaping (Data) -> Bool,
         interim: ((Data) -> Void)? = nil,
+        teardownOnTimeout: Bool = true,
         send: @escaping () throws -> Void
     ) async throws -> Data {
         try await withCheckedThrowingContinuation { continuation in
@@ -693,8 +701,13 @@ final class VehicleBLEClient: NSObject {
                 let work = DispatchWorkItem { [weak self] in
                     guard let self, let current = self.pending, current.id == requestID else { return }
                     self.pending = nil
-                    continuation.resume(throwing: BLEError.message("车辆响应超时；连接已停止以确保状态确定"))
-                    self.fail("车辆响应超时，已断开连接")
+                    if teardownOnTimeout {
+                        continuation.resume(throwing: BLEError.message("车辆响应超时；连接已停止以确保状态确定"))
+                        self.fail("车辆响应超时，已断开连接")
+                    } else {
+                        continuation.resume(throwing: BLEError.message("车辆没有回应认证请求（密钥可能已过期）"))
+                        self.emitStatus("认证超时，连接保留；可删除本机密钥后重新配对")
+                    }
                 }
                 request.timeout = work
                 self.pending = request

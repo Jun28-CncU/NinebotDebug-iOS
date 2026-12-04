@@ -188,7 +188,12 @@ final class AppModel: ObservableObject {
         appendLog("[ID] SN=\(identity.serial) savedKey=\(identity.savedKey) auth=\(Hex.string(Data(identity.authParameter)))")
         status = identity.savedKey ? "已读取车辆身份，可使用已保存密钥登录" : "已读取车辆身份，需要临时配对"
         if identity.savedKey, hasSavedKey {
-            loginWithSavedKey()
+            // 安卓是人点按钮才发认证帧；这里至少等 700ms，别跟初帧挤在一起。
+            Task {
+                try? await Task.sleep(nanoseconds: 700_000_000)
+                guard self.connected, self.identity != nil else { return }
+                self.loginWithSavedKey()
+            }
         }
     }
 
@@ -229,7 +234,10 @@ final class AppModel: ObservableObject {
                 authenticated = false
                 status = error.localizedDescription
                 appendLog("[AUTH] 失败：\(error.localizedDescription)")
-                alert = AlertState(title: "认证失败", message: error.localizedDescription)
+                alert = AlertState(
+                    title: "认证失败",
+                    message: error.localizedDescription + "\n\n如果反复失败：点「删除本机密钥」，再点「临时配对」，60 秒内按车上的按键。"
+                )
             }
         }
     }
