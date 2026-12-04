@@ -17,6 +17,7 @@ struct RootView: View {
                         firmwareCard
                         disCard
                         if model.profile.hasTFT { tftCard }
+                        if model.profile == .f2z110max { tftUnavailableCard }
                         lightCard
                         if model.busy || !model.stage.isEmpty { progressCard }
                         logCard
@@ -108,7 +109,7 @@ struct RootView: View {
                 HStack {
                     StatusPill(text: connectionLabel, color: connectionColor)
                     Spacer()
-                    Text("v2.6.8 · iOS")
+                    Text("v2.7.1 · iOS")
                         .font(.system(size: 10, design: .monospaced))
                         .foregroundStyle(Color.nbTextDim)
                 }
@@ -305,6 +306,7 @@ struct RootView: View {
             FirmwareCatalog.speed(for: model.profile),
             FirmwareCatalog.voltage(for: model.profile, stock: true),
             FirmwareCatalog.voltage(for: model.profile, stock: false),
+            FirmwareCatalog.rescue(for: model.profile),
             FirmwareCatalog.tft(for: model.profile),
         ].compactMap { $0 }
     }
@@ -342,6 +344,16 @@ struct RootView: View {
                     style: .danger,
                     enabled: canWrite
                 ) { model.requestWrite(.disSpeed) }
+
+                if model.profile == .f2z110max {
+                    ActionButton(
+                        title: "写入 F2Z 救砖固件",
+                        subtitle: "MZ2024 兼容层 · 仅用于被引导层拒绝 raw F2ZVCU 时",
+                        icon: "bandage",
+                        style: .danger,
+                        enabled: canWrite
+                    ) { model.requestWrite(.disRescue) }
+                }
 
                 if model.profile.hasVoltageOptions {
                     Divider().overlay(Color.nbStroke)
@@ -425,6 +437,20 @@ struct RootView: View {
         }
     }
 
+    private var tftUnavailableCard: some View {
+        Card {
+            VStack(alignment: .leading, spacing: 8) {
+                SectionTitle(text: "TFT 固件操作", trailing: "暂不可用")
+                Text("上游 2.7.1 引用了 F2Z_110MAX_TFT_v342.bin，但仓库和 Release 里都没有这个文件（哈希 65973f18…，大小 1,791,552）。")
+                    .font(.system(size: 11))
+                    .foregroundStyle(Color.nbTextDim)
+                Text("所以 iOS 版对 F2z 110 MAX 暂时只提供 DIS 写入，避免点了按钮才报错。上游补上文件后我会一并移植。")
+                    .font(.system(size: 11))
+                    .foregroundStyle(Color.nbWarn)
+            }
+        }
+    }
+
     // MARK: - 灯条
 
     private var lightCard: some View {
@@ -503,7 +529,7 @@ struct RootView: View {
         Card {
             VStack(alignment: .leading, spacing: 8) {
                 SectionTitle(text: "关于")
-                Text("Ninebot Debug 的 iOS 原生移植：Encryption2 认证、DIS/TFT IAP 写入与回滚、灯条颜色。协议与固件资源来自上游 Android 项目，逻辑逐函数对应。")
+                Text("Ninebot Debug 的 iOS 原生移植（基于上游 2.7.1）：Encryption2 认证、DIS/TFT IAP 写入与回滚、灯条颜色、写入剩余时间估算。协议与固件资源来自上游 Android 项目，逻辑逐函数对应。")
                     .font(.system(size: 11))
                     .foregroundStyle(Color.nbTextDim)
                 HStack(spacing: 10) {

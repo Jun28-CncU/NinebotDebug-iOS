@@ -63,6 +63,10 @@ final class AppModel: ObservableObject {
     @Published var alert: AlertState?
     @Published var lastRGB = Color(red: 1.0, green: 0.25, blue: 0.63)
     @Published var selfTestLines: [String] = []
+    private var otaStartedAt = Date()
+    private var otaLastAt: Date?
+    private var otaLastPacket = 0
+    private var otaMsPerPacket: Double = 0
     @Published var selfTestOK: Bool?
 
     let client = VehicleBLEClient()
@@ -196,6 +200,7 @@ final class AppModel: ObservableObject {
         case "4LDA", "4LDB": target = .mz3_30
         case "2PDE": target = .mzmix25
         case "1RDA", "1RDF": target = .mmax2
+        case "0KDK": target = .f2z110max
         default: target = nil
         }
         if let target, target != profile {
@@ -344,6 +349,11 @@ final class AppModel: ObservableObject {
         guard !busy else { return }
         busy = true
         progress = 0
+        otaStartedAt = Date()
+        otaLastAt = nil
+        otaLastPacket = 0
+        otaMsPerPacket = 0
+        progressDetail = "固件已校验，准备写入 · 剩余时间计算中"
         stage = "准备固件…"
         appendLog("===== 开始写入 \(kind.logTitle) =====")
         Task {
@@ -361,8 +371,9 @@ final class AppModel: ObservableObject {
                 }
                 let onProgress: (Int, Int, Int) -> Void = { [weak self] percent, index, total in
                     Task { @MainActor in
-                        self?.progress = Double(percent) / 100
-                        self?.progressDetail = "\(index)/\(total) 包 · \(percent)%"
+                        guard let self else { return }
+                        self.progress = Double(percent) / 100
+                        self.updateOTAETA(packetIndex: index, packetCount: total, percent: percent)
                     }
                 }
                 switch kind {
@@ -403,6 +414,50 @@ final class AppModel: ObservableObject {
         }
     }
 
+    // MARK: - OTA 剩余时间（对应上游 updateOtaRemainingTime）
+
+    private func updateOTAETA(packetIndex: Int, packetCount: Int, percent: Int) {
+        let now = Date()
+        if packetCount > 0, packetIndex < packetCount,
+           let last = otaLastAt, packetIndex > otaLastPacket {
+            let elapsed = now.timeIntervalSince(last) * 1000
+            let completed = Double(packetIndex - otaLastPacket)
+            if elapsed > 0, completed > 0 {
+                let sample = elapsed / completed
+                otaMsPerPacket = otaMsPerPacket <= 0 ? sample : otaMsPerPacket * 0.82 + sample * 0.18
+            }
+        }
+        otaLastAt = now
+        otaLastPacket = packetIndex
+
+        if packetCount <= 0 || packetIndex >= packetCount {
+            progressDetail = "\(packetIndex)/\(packetCount) 包 · 100% · 预计剩余 00:00"
+            return
+        }
+        var msPerPacket = otaMsPerPacket
+        if msPerPacket <= 0, packetIndex >= 3 {
+            let total = now.timeIntervalSince(otaStartedAt) * 1000
+            if total > 0 { msPerPacket = total / Double(packetIndex) }
+        }
+        let eta: String
+        if msPerPacket <= 0 {
+            eta = "计算中"
+        } else {
+            let remaining = max(0, msPerPacket * Double(packetCount - packetIndex))
+            eta = Self.formatDuration(milliseconds: remaining)
+        }
+        progressDetail = "\(packetIndex)/\(packetCount) 包 · \(percent)% · 预计剩余 \(eta)"
+    }
+
+    private static func formatDuration(milliseconds: Double) -> String {
+        let totalSeconds = max(1, Int((milliseconds + 999) / 1000))
+        let hours = totalSeconds / 3600
+        let minutes = (totalSeconds % 3600) / 60
+        let seconds = totalSeconds % 60
+        if hours > 0 { return String(format: "%d:%02d:%02d", hours, minutes, seconds) }
+        return String(format: "%02d:%02d", minutes, seconds)
+    }
+
     // MARK: - 自检
 
     func runSelfTest() {
@@ -439,6 +494,7 @@ enum WriteKind {
     case disSpeed
     case disVoltageStock
     case disVoltageUnlock
+    case disRescue
     case tftStock
     case customDIS
     case customTFT
@@ -449,6 +505,7 @@ enum WriteKind {
         case .disSpeed: return "DIS 显示解锁"
         case .disVoltageStock: return "DIS 原厂 + 时间电压"
         case .disVoltageUnlock: return "DIS 显示解锁 + 时间电压"
+        case .disRescue: return "DIS F2Z 救砖"
         case .tftStock: return "TFT 原厂"
         case .customDIS: return "自定义 DIS 固件"
         case .customTFT: return "自定义 TFT 固件"
@@ -478,6 +535,12 @@ enum WriteKind {
             let asset = FirmwareCatalog.voltage(for: profile, stock: stock)
             return Description(title: asset?.label ?? "时间电压固件",
                                message: "\(asset?.fileName ?? "")\n\nV1 使用原电压源 0xB1；V2 使用与保护板一致的 0x33。")
+        case .disRescue:
+            let asset = FirmwareCatalog.rescue(for: profile) ?? FirmwareCatalog.f2zRescue
+            return Description(
+                title: asset.label,
+                message: "\(asset.fileName)\nsize \(asset.size)\n\n仅用于 F2Z 被 MZ2024 DIS 引导层拒绝 raw F2ZVCU 的情况。\n外层是 RAW MZMIXVC1，内部 F2Z v865 载荷不变。"
+            )
         case .tftStock:
             let asset = FirmwareCatalog.tft(for: profile) ?? FirmwareCatalog.tftStock
             return Description(title: asset.label,
@@ -503,6 +566,11 @@ enum WriteKind {
         case .disVoltageUnlock:
             guard let asset = FirmwareCatalog.voltage(for: profile, stock: false) else {
                 throw BLEError.message("当前型号没有时间电压固件")
+            }
+            return try FirmwareCatalog.load(asset)
+        case .disRescue:
+            guard let asset = FirmwareCatalog.rescue(for: profile) else {
+                throw BLEError.message("当前型号没有救砖固件")
             }
             return try FirmwareCatalog.load(asset)
         case .tftStock:

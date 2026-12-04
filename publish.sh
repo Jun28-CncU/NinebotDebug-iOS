@@ -8,7 +8,7 @@
 # 脚本不会回显 token；跑完请在 GitHub 上撤销它。
 set -euo pipefail
 
-TOKEN="${1:-${GITHUB_TOKEN:-}}"
+TOKEN="${1:-${GITHUB_TOKEN:-${GH_TOKEN:-${NINEBOTDEBUG:-}}}}"
 REPO="${2:-NinebotDebug-iOS}"
 OWNER="${3:-}"
 API="https://api.github.com"

@@ -1,4 +1,4 @@
-# NinebotDebug for iOS（九号调试 · iOS 原生移植）
+# NinebotDebug for iOS（九号调试 · iOS 原生移植，基于上游 2.7.1）
 
 上游 Android 项目 [EVWD1337/NinebotDebug](https://github.com/EVWD1337/NinebotDebug) 的 iOS 重写版：
 SwiftUI 界面 + CoreBluetooth，协议层（Encryption2 / TEA / IAP）与 Java 版逐函数对应。
@@ -140,10 +140,24 @@ IAP CRC = ~sum(bytes)（逐字节求和取反，不是 CRC32）
 | MZ3_30_original.bin / _speed.bin | 05ce8df3… / 120cae28… |
 | MMAX2_110P_stock.bin / _speed.bin | 412b037f… / 0e463517… |
 | MZMIX25_stock.bin / _speed.bin | 10c06f9f… / c0023c8f… |
+| F2Z_DIS_v865_stock.bin | 67550fb0783ce6d2 |
+| F2Z_DIS_v865_rescue.bin | 3737f0a709b95820 |
+| F2Z_DIS_v865_25.bin | 8ada27246f41818f |
 | TFT_Z019CYX25E8C8297_v341_blueEncrypt.bin | 6610f143cc2c11b0 |
 
 完整值见 `Sources/Model/FirmwareCatalog.swift`。App 会先校验大小再校验 SHA-256，
 任何一个不符都会拒绝写入（自定义文件除外，只校验 8 字节对齐）。
+
+## F2z 110 MAX（上游 2.7.0 / 2.7.1）
+
+- 自动选型：SN 前四位 `0KDK` → F2z 110 MAX v865
+- DIS 原厂 `F2Z_DIS_v865_stock.bin`（RAW F2ZVCU）
+- DIS 显示解速 `F2Z_DIS_v865_25.bin`（RAW F2ZVCU）
+- **救砖包** `F2Z_DIS_v865_rescue.bin`：外层 `RAW MZMIXVC1`，内含 F2Z v865 载荷，
+  用于被 MZ2024 DIS 引导层拒绝 raw F2ZVCU 的车；只有 F2z 方案显示这个按钮
+- OTA 进度带剩余时间估算（滑动平均，对应上游 `updateOtaRemainingTime`）
+- **TFT v342 未提供**：上游代码引用 `F2Z_110MAX_TFT_v342.bin`（SHA 65973f18…，
+  1,791,552 字节），但仓库与 Release 都没有该文件，iOS 版因此禁用 F2Z 的 TFT 写入
 
 ## 已知限制
 
