@@ -104,6 +104,7 @@ final class AppModel: ObservableObject {
            let value = FirmwareProfile(rawValue: saved) {
             profile = value
         }
+        Task { self.runSelfTest() }
     }
 
     // MARK: - 扫描与连接
@@ -278,6 +279,13 @@ final class AppModel: ObservableObject {
     }
 
     func requestWrite(_ kind: WriteKind) {
+        guard selfTestOK == true else {
+            alert = AlertState(
+                title: "请先运行协议自检",
+                message: "在「关于」卡片里点「协议自检」，TEA / 初帧 / 会话帧三项全部通过后才允许写入固件。\n\n没有通过就写入，等于拿仪表赌密码学移植是否正确。"
+            )
+            return
+        }
         guard authenticated else {
             alert = AlertState(title: "尚未认证", message: "请先完成 Encryption2 认证，再执行固件写入。")
             return

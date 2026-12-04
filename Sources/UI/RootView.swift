@@ -515,7 +515,12 @@ struct RootView: View {
                                 .font(.system(size: 10, design: .monospaced))
                                 .foregroundStyle(Color.nbTextDim)
                         }
-                        if let ok = model.selfTestOK {
+                        if model.selfTestOK != true {
+                    Text("⚠️ 自检未通过前，写入按钮会被拒绝")
+                        .font(.system(size: 10))
+                        .foregroundStyle(Color.nbWarn)
+                }
+                if let ok = model.selfTestOK {
                             Text(ok ? "自检通过：可以继续操作" : "自检失败：请勿执行固件写入")
                                 .font(.system(size: 11, weight: .semibold))
                                 .foregroundStyle(ok ? Color.nbAccent : Color.nbDanger)
