@@ -389,7 +389,7 @@ final class VehicleBLEClient: NSObject {
     }
 
     private func writeWithResponse(_ data: Data, label: String) async throws {
-        try await withCheckedThrowingContinuation { continuation in
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
             queue.async {
                 guard let peripheral = self.peripheral, let tx = self.txCharacteristic else {
                     continuation.resume(throwing: BLEError.message("\(label)：蓝牙写入通道不可用"))
