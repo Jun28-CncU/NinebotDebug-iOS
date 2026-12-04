@@ -33,6 +33,23 @@ project.yml                      XcodeGen 工程描述
 .github/workflows/ios.yml        macOS 构建 + 产出未签名 IPA
 ```
 
+## 一键出包（无需 Mac）
+
+```bash
+cd NinebotDebug-iOS
+./publish.sh <你的 GitHub Token>
+# 可选：./publish.sh <token> my-repo my-account
+```
+
+脚本会：建私有仓库 → 推送 → 等 GitHub Actions（macos-14）构建 → 把
+`NinebotDebug-unsigned.ipa` 下载到 `/var/minis/shared/`。
+失败时会打印失败的步骤名和 run 链接。
+
+Token 权限：
+- Classic PAT：`repo` + `workflow`（要自动建库）
+- Fine-grained：Contents `Read and write`、Actions `Read`，自动建库还需 Administration `Read and write`
+- 用完立刻在 GitHub 撤销。脚本不会回显 token。
+
 ## 构建
 
 本机需要 macOS + Xcode 15+（iOS 16 起支持）：
