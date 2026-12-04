@@ -10,7 +10,7 @@ struct ScanSheet: View {
             ZStack {
                 Color.nbBackground.ignoresSafeArea()
                 VStack(spacing: 0) {
-                    Toggle("无过滤扫描（显示全部 BLE 设备）", isOn: $unfiltered)
+                    Toggle("显示未命名的 BLE 设备", isOn: $unfiltered)
                         .font(.system(size: 12))
                         .tint(.nbAccent)
                         .padding(.horizontal, 16)
@@ -85,9 +85,12 @@ struct ScanSheet: View {
     }
 
     private var displayHits: [ScanHit] {
-        unfiltered
-            ? model.hits
-            : model.hits.filter { $0.isVehicleCandidate || $0.modelLabel != nil }
+        // 连接过一次之后，车辆可能不再广播名字，过滤会把目标藏掉，所以默认全部显示。
+        let all = model.hits
+        let filtered = all.filter { $0.isVehicleCandidate || $0.modelLabel != nil }
+        guard !unfiltered, !filtered.isEmpty else { return all }
+        let known = Set(filtered.map { $0.id })
+        return filtered + all.filter { !known.contains($0.id) }
     }
 
     private func row(_ hit: ScanHit) -> some View {

@@ -44,6 +44,8 @@ final class AppModel: ObservableObject {
     // 车辆
     @Published var identity: VehicleIdentity?
     @Published var hasSavedKey = false
+    @Published var lastDeviceID: UUID?
+    @Published var lastDeviceName = ""
     @Published var profile: FirmwareProfile = .untested
 
     // 固件
@@ -104,6 +106,11 @@ final class AppModel: ObservableObject {
            let value = FirmwareProfile(rawValue: saved) {
             profile = value
         }
+        if let saved = UserDefaults.standard.string(forKey: "ninebot.lastDeviceID"),
+           let uuid = UUID(uuidString: saved) {
+            lastDeviceID = uuid
+            lastDeviceName = UserDefaults.standard.string(forKey: "ninebot.lastDeviceName") ?? ""
+        }
         Task { self.runSelfTest() }
     }
 
@@ -126,9 +133,27 @@ final class AppModel: ObservableObject {
         showScanSheet = true
     }
 
+    func reconnectLast() {
+        guard let id = lastDeviceID, !lastDeviceName.isEmpty else {
+            alert = AlertState(title: "没有可重连的设备", message: "先扫描连接一次，之后就可以绕过扫描直连。")
+            return
+        }
+        showScanSheet = false
+        connectedDeviceID = id
+        deviceTitle = VehicleModelCatalog.displayName(lastDeviceName) ?? lastDeviceName
+        deviceMeta = "\(lastDeviceName) · 正在直连"
+        status = "正在直连上次的设备…"
+        appendLog("[BLE] 直连 \(lastDeviceName) (\(id.uuidString.prefix(8)))")
+        client.connectKnown(id: id, name: lastDeviceName)
+    }
+
     func connect(_ hit: ScanHit) {
         showScanSheet = false
         connectedDeviceID = hit.id
+        lastDeviceID = hit.id
+        lastDeviceName = hit.name
+        UserDefaults.standard.set(hit.id.uuidString, forKey: "ninebot.lastDeviceID")
+        UserDefaults.standard.set(hit.name, forKey: "ninebot.lastDeviceName")
         deviceTitle = VehicleModelCatalog.displayName(hit.name) ?? (hit.name.isEmpty ? "Ninebot 车辆" : hit.name)
         deviceMeta = "\(hit.name) · 正在连接"
         status = "正在连接…"

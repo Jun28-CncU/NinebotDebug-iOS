@@ -143,7 +143,7 @@ final class VehicleBLEClient: NSObject {
             )
             let work = DispatchWorkItem { [weak self] in self?.finishScan() }
             self.scanTimer = work
-            self.queue.asyncAfter(deadline: .now() + 8, execute: work)
+            self.queue.asyncAfter(deadline: .now() + 12, execute: work)
         }
     }
 
@@ -200,6 +200,25 @@ final class VehicleBLEClient: NSObject {
 
     func disconnect() {
         queue.async { self.teardown(reason: "已断开车辆连接") }
+    }
+
+    /// 绕过扫描，直接用系统记住的 UUID 重连（车不广播时唯一的办法）。
+    func connectKnown(id: UUID, name: String) {
+        queue.async {
+            self.finishScan()
+            self.teardown(reason: nil)
+            let known = self.central.retrievePeripherals(withIdentifiers: [id])
+            guard let target = known.first else {
+                self.emitStatus("系统里已经没有这台设备的记录，请让仪表断电重启后再扫描")
+                DispatchQueue.main.async { self.onDisconnected?("未找到已保存的设备") }
+                return
+            }
+            self.deviceName = name
+            self.peripheral = target
+            target.delegate = self
+            self.emitStatus("正在直连上次的设备 \(name)…")
+            self.central.connect(target, options: nil)
+        }
     }
 
     private func teardown(reason: String?) {
@@ -850,6 +869,7 @@ extension VehicleBLEClient: CBCentralManagerDelegate, CBPeripheralDelegate {
     }
 
     private func startHandshake() {
+        emitLog("[BLE] 用于派生密钥的广播名: \(deviceName) (\(deviceName.count) 字符)")
         do {
             encryption = try NinebotEncryption2(bluetoothName: deviceName)
         } catch {
@@ -859,6 +879,7 @@ extension VehicleBLEClient: CBCentralManagerDelegate, CBPeripheralDelegate {
         emitStatus("蓝牙通道已连接，正在识别车辆…")
         Task { [weak self] in
             guard let self else { return }
+            try? await Task.sleep(nanoseconds: 250_000_000)
             do {
                 _ = try await self.readIdentity()
             } catch {

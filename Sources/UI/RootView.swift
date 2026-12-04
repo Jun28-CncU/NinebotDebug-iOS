@@ -193,6 +193,15 @@ struct RootView: View {
                     infoChip("本机密钥", model.hasSavedKey ? "Keychain" : "无", ok: model.hasSavedKey)
                 }
 
+                if model.lastDeviceID != nil {
+                    ActionButton(
+                        title: "直连上次设备",
+                        subtitle: model.lastDeviceName.isEmpty ? "绕过扫描直接连接" : model.lastDeviceName,
+                        icon: "arrow.triangle.2.circlepath",
+                        enabled: !model.connected && !model.busy
+                    ) { model.reconnectLast() }
+                }
+
                 ActionButton(
                     title: "临时配对",
                     subtitle: "需要 60 秒内按下车辆按键确认",
