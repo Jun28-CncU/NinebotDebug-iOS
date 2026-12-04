@@ -406,7 +406,7 @@ final class AppModel: ObservableObject {
             do {
                 try await client.setHandleRGB(bytes)
                 appendLog("[RGB] 灯条指令已发送：\(Hex.spaced(bytes))")
-                status = "灯条指令已发送，请观察仪表两侧 RGB 灯条"
+                status = "灯条指令已发送（带应答写），请观察两侧灯条"
             } catch {
                 status = error.localizedDescription
                 alert = AlertState(title: "灯条写入失败", message: error.localizedDescription)
