@@ -14,8 +14,10 @@ struct RootView: View {
         NavigationStack {
             ZStack {
                 GradientBackground()
+                ScrollViewReader { proxy in
                 ScrollView {
                     VStack(spacing: 16) {
+                        stageBar
                         heroCard
                         authCard
                         firmwareCard
@@ -34,6 +36,13 @@ struct RootView: View {
                     .padding(.bottom, 28)
                 }
                 .scrollIndicators(.hidden)
+                .onChange(of: model.authenticated) { ok in
+                    guard ok else { return }
+                    withAnimation(.easeInOut(duration: 0.35)) {
+                        proxy.scrollTo("write", anchor: .top)
+                    }
+                }
+                }
             }
             .navigationTitle("九号调试")
             .navigationBarTitleDisplayMode(.inline)
@@ -138,31 +147,49 @@ struct RootView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
-                HStack(spacing: 10) {
-                    Button {
-                        model.startScan()
-                    } label: {
-                        Label(model.scanning ? "扫描中…" : "扫描车辆",
-                              systemImage: "dot.radiowaves.left.and.right")
-                            .font(.system(size: 15, weight: .semibold))
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 13)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .tint(.nbAccent)
-                    .foregroundStyle(Color.nbOnAccent)
-                    .disabled(model.scanning)
+                if !model.connected {
+                    HStack(spacing: 10) {
+                        Button {
+                            model.startScan()
+                        } label: {
+                            Label(model.scanning ? "扫描中…" : "扫描车辆",
+                                  systemImage: "dot.radiowaves.left.and.right")
+                                .font(.system(size: 15, weight: .semibold))
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 13)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(.nbAccent)
+                        .foregroundStyle(Color.nbOnAccent)
+                        .disabled(model.scanning)
 
-                    Button {
-                        model.showScanner()
-                    } label: {
-                        Image(systemName: "list.bullet")
-                            .font(.system(size: 15, weight: .semibold))
-                            .frame(width: 52, height: 46)
+                        Button {
+                            model.showScanner()
+                        } label: {
+                            Image(systemName: "list.bullet")
+                                .font(.system(size: 15, weight: .semibold))
+                                .frame(width: 52, height: 46)
+                        }
+                        .buttonStyle(.bordered)
+                        .tint(.nbStroke)
+                        .disabled(model.scanning)
                     }
-                    .buttonStyle(.bordered)
-                    .tint(.nbStroke)
-                    .disabled(model.scanning)
+                } else {
+                    HStack(spacing: 10) {
+                        Image(systemName: model.authenticated ? "checkmark.seal.fill" : "key.horizontal")
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundStyle(model.authenticated ? Color.nbAccent : Color.nbWarn)
+                        Text(model.authenticated ? "已认证，向下滚动选择固件并写入" : "下一步：完成认证后可写入固件")
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundStyle(Color.nbTextDim)
+                        Spacer(minLength: 0)
+                        Image(systemName: "arrow.down")
+                            .font(.system(size: 10, weight: .bold))
+                            .foregroundStyle(Color.nbTextDim)
+                    }
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 12)
+                    .background(RoundedRectangle(cornerRadius: 13).fill(Color.nbCardDeep))
                 }
 
                 HStack(spacing: 16) {
@@ -187,6 +214,44 @@ struct RootView: View {
         }
     }
 
+    private var stageIndex: Int {
+        if model.authenticated { return 2 }
+        if model.connected { return 1 }
+        return 0
+    }
+
+    private var stageBar: some View {
+        HStack(spacing: 6) {
+            ForEach(0..<3, id: \.self) { index in
+                let title = ["连接", "认证", "写入"][index]
+                HStack(spacing: 6) {
+                    ZStack {
+                        Circle()
+                            .fill(index <= stageIndex ? Color.nbAccent : Color.nbCardDeep)
+                            .frame(width: 20, height: 20)
+                        if index < stageIndex {
+                            Image(systemName: "checkmark")
+                                .font(.system(size: 9, weight: .bold))
+                                .foregroundStyle(Color.nbOnAccent)
+                        } else {
+                            Text("\(index + 1)")
+                                .font(.system(size: 9, weight: .bold, design: .rounded))
+                                .foregroundStyle(index == stageIndex ? Color.nbOnAccent : Color.nbTextDim)
+                        }
+                    }
+                    Text(title)
+                        .font(.system(size: 11, weight: index == stageIndex ? .semibold : .regular))
+                        .foregroundStyle(index == stageIndex ? Color.nbText : Color.nbTextDim)
+                }
+                .frame(maxWidth: .infinity)
+            }
+        }
+        .padding(.vertical, 10)
+        .padding(.horizontal, 12)
+        .background(RoundedRectangle(cornerRadius: 14).fill(Color.nbCard))
+        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.nbStroke, lineWidth: 1))
+    }
+
     private var connectionLabel: String {
         if model.authenticated { return "已认证" }
         if model.connected { return "已连接" }
@@ -203,6 +268,21 @@ struct RootView: View {
 
     private var authCard: some View {
         Card {
+            if model.authenticated {
+                HStack(spacing: 10) {
+                    Image(systemName: "checkmark.seal.fill")
+                        .foregroundStyle(Color.nbAccent)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Encryption2 已认证")
+                            .font(.system(size: 13, weight: .semibold))
+                        Text(model.identity?.serial ?? "")
+                            .font(.system(size: 10, design: .monospaced))
+                            .foregroundStyle(Color.nbTextDim)
+                    }
+                    Spacer()
+                    InlineAction(title: "重新认证", icon: "arrow.clockwise") { model.loginWithSavedKey() }
+                }
+            } else {
             VStack(alignment: .leading, spacing: 14) {
                 SectionTitle(text: "连接与认证", trailing: model.identity?.maskedSerial)
 
@@ -257,6 +337,7 @@ struct RootView: View {
                         InlineAction(title: "直连上次设备", icon: "link") { model.reconnectLast() }
                     }
                 }
+            }
             }
         }
     }
@@ -338,6 +419,22 @@ struct RootView: View {
 
     private var writeCard: some View {
         Card {
+            if !model.authenticated {
+                HStack(spacing: 12) {
+                    Image(systemName: "lock.fill")
+                        .font(.system(size: 18))
+                        .foregroundStyle(Color.nbTextDim)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("写入操作已锁定")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(Color.nbTextDim)
+                        Text("完成上一步的 Encryption2 认证后解锁")
+                            .font(.system(size: 10))
+                            .foregroundStyle(Color.nbTextDim)
+                    }
+                    Spacer()
+                }
+            } else {
             VStack(alignment: .leading, spacing: 12) {
                 SectionTitle(text: "写入操作", trailing: "DIS 板 0x01")
 
@@ -412,7 +509,9 @@ struct RootView: View {
                     .font(.system(size: 9))
                     .foregroundStyle(Color.nbTextDim)
             }
+            }
         }
+        .id("write")
     }
 
     private var tftCard: some View {
