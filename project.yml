@@ -4,6 +4,7 @@ options:
   deploymentTarget:
     iOS: "16.0"
   createIntermediateGroups: true
+  developmentLanguage: zh-Hans
   groupSortPosition: top
 
 settings:
@@ -22,6 +23,8 @@ targets:
     sources:
       - path: Sources
       - path: Resources/Assets.xcassets
+      - path: Resources/zh-Hans.lproj
+      - path: Resources/en.lproj
       - path: Resources/Firmware
         type: folder
         buildPhase: resources
@@ -38,6 +41,10 @@ targets:
       path: Resources/Info.plist
       properties:
         CFBundleDisplayName: 九号调试
+        CFBundleDevelopmentRegion: zh-Hans
+        CFBundleLocalizations:
+          - zh-Hans
+          - en
         CFBundleName: NinebotDebug
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
