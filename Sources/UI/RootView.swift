@@ -41,7 +41,7 @@ struct RootView: View {
             }
         }
         .tint(.nbAccent)
-        .preferredColorScheme(.dark)
+        .preferredColorScheme(model.appearance.colorScheme)
         .sheet(isPresented: $model.showScanSheet) {
             ScanSheet(model: model)
         }
@@ -52,11 +52,11 @@ struct RootView: View {
             FirmwareDiffSheet(model: model)
         }
         .fullScreenCover(isPresented: $model.showDisclaimer) {
-            DisclaimerView {
-                model.acceptDisclaimer()
-            } onCancel: {
-                model.showDisclaimer = false
-            }
+            DisclaimerView(
+                onAccept: { model.acceptDisclaimer() },
+                onCancel: { model.showDisclaimer = false },
+                colorScheme: model.appearance.colorScheme
+            )
         }
         .alert(item: $model.confirm) { state in
             Alert(
@@ -132,7 +132,7 @@ struct RootView: View {
                         .padding(.top, 5)
                     Text(model.status)
                         .font(.system(size: 11, design: .monospaced))
-                        .foregroundStyle(Color.white.opacity(0.72))
+                        .foregroundStyle(Color.nbText.opacity(0.72))
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
@@ -148,7 +148,7 @@ struct RootView: View {
                     }
                     .buttonStyle(.borderedProminent)
                     .tint(.nbAccent)
-                    .foregroundStyle(.black)
+                    .foregroundStyle(Color.nbOnAccent)
                     .disabled(model.scanning)
 
                     Button {
@@ -291,7 +291,7 @@ struct RootView: View {
                                 .frame(width: 5, height: 5)
                             Text(asset.label)
                                 .font(.system(size: 11))
-                                .foregroundStyle(Color.white.opacity(0.82))
+                                .foregroundStyle(Color.nbText.opacity(0.82))
                             Spacer(minLength: 6)
                             Text(checkText(asset))
                                 .font(.system(size: 9, design: .monospaced))
@@ -483,7 +483,7 @@ struct RootView: View {
                         .font(.system(size: 12, weight: .semibold))
                         .buttonStyle(.borderedProminent)
                         .tint(.nbAccent)
-                        .foregroundStyle(.black)
+                        .foregroundStyle(Color.nbOnAccent)
                         .disabled(!model.authenticated)
                 }
 
@@ -554,7 +554,7 @@ struct RootView: View {
                     .tint(.nbAccent)
                 Text(model.stage)
                     .font(.system(size: 11, design: .monospaced))
-                    .foregroundStyle(Color.white.opacity(0.7))
+                    .foregroundStyle(Color.nbText.opacity(0.7))
             }
         }
     }
@@ -578,7 +578,7 @@ struct RootView: View {
                                 ForEach(model.logLines.indices, id: \.self) { index in
                                     Text(model.logLines[index])
                                         .font(.system(size: 10, design: .monospaced))
-                                        .foregroundStyle(Color.white.opacity(0.7))
+                                        .foregroundStyle(Color.nbText.opacity(0.7))
                                         .frame(maxWidth: .infinity, alignment: .leading)
                                         .id(index)
                                 }
@@ -611,6 +611,23 @@ struct RootView: View {
         Card {
             VStack(alignment: .leading, spacing: 10) {
                 SectionTitle(text: "关于", trailing: "2.7.1")
+
+                HStack(spacing: 10) {
+                    Text("外观")
+                        .font(.system(size: 11))
+                        .foregroundStyle(Color.nbTextDim)
+                    Picker("外观", selection: Binding(
+                        get: { model.appearance },
+                        set: { model.appearance = $0; model.persistAppearance() }
+                    )) {
+                        ForEach(AppearanceMode.allCases) { mode in
+                            Text(mode.label).tag(mode)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .frame(width: 170)
+                    Spacer()
+                }
 
                 HStack(spacing: 10) {
                     InlineAction(title: "协议自检", icon: "checkmark.seal") { model.runSelfTest() }
@@ -696,7 +713,7 @@ struct FirmwareHashSheet: View {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(asset.label)
                                 .font(.system(size: 13, weight: .semibold))
-                                .foregroundStyle(.white)
+                                .foregroundStyle(Color.nbText)
                             Text(asset.fileName)
                                 .font(.system(size: 10, design: .monospaced))
                                 .foregroundStyle(Color.nbTextDim)
@@ -722,7 +739,7 @@ struct FirmwareHashSheet: View {
                 }
             }
         }
-        .preferredColorScheme(.dark)
+        .preferredColorScheme(model.appearance.colorScheme)
     }
 }
 
@@ -784,7 +801,7 @@ struct FirmwareDiffSheet: View {
                                 VStack(alignment: .leading, spacing: 3) {
                                     Text(item.title)
                                         .font(.system(size: 13, weight: .semibold))
-                                        .foregroundStyle(.white)
+                                        .foregroundStyle(Color.nbText)
                                     Text(item.variantName)
                                         .font(.system(size: 9, design: .monospaced))
                                         .foregroundStyle(Color.nbTextDim)
@@ -818,6 +835,6 @@ struct FirmwareDiffSheet: View {
                 loading = false
             }
         }
-        .preferredColorScheme(.dark)
+        .preferredColorScheme(model.appearance.colorScheme)
     }
 }
