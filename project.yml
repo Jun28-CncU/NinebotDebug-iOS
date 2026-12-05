@@ -51,8 +51,7 @@ targets:
         UIRequiredDeviceCapabilities:
           - bluetooth-le
         UIApplicationSupportsIndirectInputEvents: true
-        UIStatusBarStyle: UIStatusBarStyleLightContent
-        UIViewControllerBasedStatusBarAppearance: false
+        UIViewControllerBasedStatusBarAppearance: true
 
 schemes:
   NinebotDebug:

@@ -34,8 +34,7 @@ struct RootView: View {
             }
             .navigationTitle("九号调试")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(Color.nbBackground, for: .navigationBar)
-            .toolbarColorScheme(.dark, for: .navigationBar)
+            .toolbarBackground(.hidden, for: .navigationBar)
             .alert(item: $model.alert) { state in
                 Alert(title: Text(state.title), message: Text(state.message), dismissButton: .default(Text("好")))
             }
