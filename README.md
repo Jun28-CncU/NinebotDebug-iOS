@@ -27,11 +27,23 @@ Sources/
     ScanSheet.swift              扫描列表 + 免责声明
     Theme.swift                  深色主题组件
 Resources/
-  Firmware/*.bin                 13 个推荐固件（与上游一致）
+  Firmware/*.fw                  19 个固件（已解密存放，写入前重新加密并核对上游 SHA）
   Assets.xcassets/AppIcon        1024 图标
 project.yml                      XcodeGen 工程描述
 .github/workflows/ios.yml        macOS 构建 + 产出未签名 IPA
 ```
+
+## 固件为什么存成明文
+
+上游发布的是 TEA 加密包（高熵、zip 压不动，19 个文件约 10 MB）。iOS 版在打包时把它们解密成
+`.fw` 存放，`FirmwareCatalog.load()` 在写入前用 `NinebotTEA.encrypt()` 还原成**与上游 .bin 逐字节一致**的包：
+
+1. 校验明文 SHA-256（`plainSha256`）
+2. 重新加密
+3. 校验密文长度与 SHA-256（`sha256`，与上游发布值相同）
+
+这样 IPA 里是高压缩率的明文，体积从 11 MB 降到 8 MB 以内；任何一步对不上都会拒绝写入。
+App 内「协议自检」第一项就是这条链路（明文 → 重加密 → 与上游哈希比对）。
 
 ## 一键出包（无需 Mac）
 
