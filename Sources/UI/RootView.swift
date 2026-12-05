@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import UniformTypeIdentifiers
 
 struct RootView: View {
@@ -26,6 +27,8 @@ struct RootView: View {
                         logCard
                         aboutCard
                     }
+                    .frame(maxWidth: 680)
+                    .frame(maxWidth: .infinity)
                     .padding(.horizontal, 16)
                     .padding(.top, 8)
                     .padding(.bottom, 28)
@@ -498,17 +501,22 @@ struct RootView: View {
                     Spacer()
                 }
 
-                VStack(spacing: 6) {
-                    Toggle("第 4 字节固定 255（可能是开关位而非白通道）", isOn: $model.rgbForceWhiteChannel)
-                        .font(.system(size: 10))
+                DisclosureGroup("高级") {
+                    VStack(spacing: 6) {
+                        Toggle("第 4 字节固定 255（可能是开关位而非白通道）", isOn: $model.rgbForceWhiteChannel)
+                            .font(.system(size: 11))
+                            .tint(.nbAccent)
+                        Toggle("使用无应答写（和安卓一致）", isOn: Binding(
+                            get: { !model.rgbUseResponseWrite },
+                            set: { model.rgbUseResponseWrite = !$0 }
+                        ))
+                        .font(.system(size: 11))
                         .tint(.nbAccent)
-                    Toggle("使用无应答写（和安卓一致）", isOn: Binding(
-                        get: { !model.rgbUseResponseWrite },
-                        set: { model.rgbUseResponseWrite = !$0 }
-                    ))
-                    .font(.system(size: 10))
-                    .tint(.nbAccent)
+                    }
+                    .padding(.top, 6)
                 }
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(Color.nbTextDim)
                 Text("彩色不亮、白色能亮：把「第 4 字节固定 255」关掉再试。两种都不亮：先在仪表菜单里把灯效切到自定义/蓝牙模式。")
                     .font(.system(size: 9))
                     .foregroundStyle(Color.nbTextDim)
@@ -590,7 +598,10 @@ struct RootView: View {
                             }
                         }
                     }
-                    HStack {
+                    HStack(spacing: 16) {
+                        InlineAction(title: "复制日志", icon: "doc.on.doc") {
+                            UIPasteboard.general.string = model.logLines.joined(separator: "\n")
+                        }
                         InlineAction(title: "清空日志", icon: "trash") { model.clearLog() }
                         Spacer()
                     }
