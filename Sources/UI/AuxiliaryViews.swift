@@ -71,7 +71,7 @@ struct FirmwareHashView: View {
                     Text("基线")
                 }
 
-                Section("固件") {
+                Section {
                     ForEach(assets, id: \.fileName) { asset in
                         VStack(alignment: .leading, spacing: 4) {
                             Text(asset.label).font(.subheadline.weight(.semibold))
@@ -87,6 +87,8 @@ struct FirmwareHashView: View {
                         }
                         .padding(.vertical, 2)
                     }
+                } header: {
+                    Text("固件")
                 } footer: {
                     Text("上面是上游 .bin 的 SHA-256；App 内保存的是解密后的明文，写入前重新加密并比对这里的值。")
                 }
