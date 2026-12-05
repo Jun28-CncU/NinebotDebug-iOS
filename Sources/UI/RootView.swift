@@ -7,6 +7,7 @@ struct RootView: View {
     @State private var importingTFT = false
     @State private var showLog = false
     @State private var showHashes = false
+    @State private var showDiff = false
 
     var body: some View {
         NavigationStack {
@@ -46,6 +47,9 @@ struct RootView: View {
         }
         .sheet(isPresented: $showHashes) {
             FirmwareHashSheet(model: model)
+        }
+        .sheet(isPresented: $showDiff) {
+            FirmwareDiffSheet(model: model)
         }
         .fullScreenCover(isPresented: $model.showDisclaimer) {
             DisclaimerView {
@@ -299,6 +303,7 @@ struct RootView: View {
 
                 HStack(spacing: 14) {
                     InlineAction(title: "查看固件哈希", icon: "number") { showHashes = true }
+                    InlineAction(title: "固件对比", icon: "arrow.left.arrow.right") { showDiff = true }
                     InlineAction(title: "重新校验", icon: "checkmark.shield") { model.verifyProfile() }
                     Spacer()
                 }
@@ -715,6 +720,102 @@ struct FirmwareHashSheet: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("完成") { dismiss() }
                 }
+            }
+        }
+        .preferredColorScheme(.dark)
+    }
+}
+
+
+// MARK: - 固件对比
+
+struct FirmwareDiffSheet: View {
+    @ObservedObject var model: AppModel
+    @Environment(\.dismiss) private var dismiss
+    @State private var comparisons: [FirmwareDiff.Comparison] = []
+    @State private var loading = true
+
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                Color.nbBackground.ignoresSafeArea()
+                if loading {
+                    VStack(spacing: 10) {
+                        ProgressView().tint(.nbAccent)
+                        Text("正在解密并逐字节对比…")
+                            .font(.system(size: 11, design: .monospaced))
+                            .foregroundStyle(Color.nbTextDim)
+                    }
+                } else {
+                    List {
+                        Section {
+                            Text("基线：\(FirmwareCatalog.stock(for: model.profile).fileName)")
+                                .font(.system(size: 10, design: .monospaced))
+                                .foregroundStyle(Color.nbTextDim)
+                            Text("对比在手机本地完成：先用 TEA 解密，再逐字节比较，不上传任何数据。")
+                                .font(.system(size: 10))
+                                .foregroundStyle(Color.nbTextDim)
+                        }
+                        .listRowBackground(Color.nbCard)
+
+                        ForEach(comparisons) { item in
+                            DisclosureGroup {
+                                if item.samples.isEmpty {
+                                    Text(item.failed ? "无法对比" : "无差异样本")
+                                        .font(.system(size: 10))
+                                        .foregroundStyle(Color.nbTextDim)
+                                } else {
+                                    ForEach(item.samples) { sample in
+                                        VStack(alignment: .leading, spacing: 3) {
+                                            Text(String(format: "偏移 0x%05X", sample.offset))
+                                                .font(.system(size: 9, design: .monospaced))
+                                                .foregroundStyle(Color.nbWarn)
+                                            Text("基线  \(sample.baseHex)")
+                                                .font(.system(size: 9, design: .monospaced))
+                                                .foregroundStyle(Color.nbTextDim)
+                                            Text("变体  \(sample.variantHex)")
+                                                .font(.system(size: 9, design: .monospaced))
+                                                .foregroundStyle(Color.nbAccent)
+                                        }
+                                        .padding(.vertical, 2)
+                                    }
+                                }
+                            } label: {
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(item.title)
+                                        .font(.system(size: 13, weight: .semibold))
+                                        .foregroundStyle(.white)
+                                    Text(item.variantName)
+                                        .font(.system(size: 9, design: .monospaced))
+                                        .foregroundStyle(Color.nbTextDim)
+                                    Text(item.summary)
+                                        .font(.system(size: 10, design: .monospaced))
+                                        .foregroundStyle(item.failed ? Color.nbDanger : Color.nbAccent.opacity(0.9))
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+                                .padding(.vertical, 3)
+                            }
+                            .listRowBackground(Color.nbCard)
+                        }
+                    }
+                    .listStyle(.plain)
+                    .scrollContentBackground(.hidden)
+                }
+            }
+            .navigationTitle("固件对比")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("完成") { dismiss() }
+                }
+            }
+            .task {
+                let profile = model.profile
+                let result = await Task.detached(priority: .userInitiated) {
+                    FirmwareDiff.compareAll(profile: profile)
+                }.value
+                comparisons = result
+                loading = false
             }
         }
         .preferredColorScheme(.dark)
