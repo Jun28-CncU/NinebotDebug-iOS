@@ -6,15 +6,16 @@ enum FirmwareProfile: String, CaseIterable, Identifiable {
     case mz3_30 = "MZ3 30"
     case mmax2 = "Mmax2 110P"
     case mzmix25 = "MZ MIX 25"
-    case f2z110max = "F2z 110 MAX"
+    case f2z110 = "F2z 110"
+    case f2z110max = "F2z 110 Max"
 
     var id: String { rawValue }
 
     var isMzMix: Bool { self == .mzmix2024 || self == .untested }
     var hasVoltageOptions: Bool { isMzMix }
-    /// 上游 2.7.1 引用了 F2Z_110MAX_TFT_v342.bin，但仓库和 Release 都没有这个文件，
-    /// 因此 F2z 暂时不提供 TFT 写入（避免点了才报错）。
-    var hasTFT: Bool { isMzMix }
+    /// 2.7.9 起：TFT v342 属于 F2z 110；F2z 110 Max 没有 TFT，也没有救砖包。
+    var hasTFT: Bool { isMzMix || self == .f2z110 }
+    var hasRescue: Bool { self == .f2z110 }
 
     var subtitle: String {
         switch self {
@@ -23,7 +24,8 @@ enum FirmwareProfile: String, CaseIterable, Identifiable {
         case .mz3_30: return "Mz3 30 v2.37.8412"
         case .mmax2: return "Mmax2 110P v6.4.1"
         case .mzmix25: return "MZ MIX 25 v3.1.5"
-        case .f2z110max: return "F2z 110 MAX v865"
+        case .f2z110: return "F2z 110 v865"
+        case .f2z110max: return "F2z 110 Max v2401"
         }
     }
 
@@ -124,19 +126,37 @@ enum FirmwareCatalog {
     static let f2zStock = FirmwareAsset(
         fileName: "F2Z_DIS_v865_stock.bin",
         sha256: "67550fb0783ce6d202b0437d656d4a0c5049b34d567785166303061c66bea9d4",
-        size: 412_840, label: "F2z 110 MAX 原厂 v865", thirdParty: false
+        size: 412_840, label: "F2z 110 原厂 v865", thirdParty: false
     )
 
     static let f2zRescue = FirmwareAsset(
         fileName: "F2Z_DIS_v865_rescue.bin",
         sha256: "3737f0a709b95820035c4f44ec458784eaab8545e5068dded0aa653a5baf72c9",
-        size: 412_840, label: "F2z 救砖固件（MZ2024 兼容层）", thirdParty: false
+        size: 412_840, label: "F2z 110 救砖固件（MZ2024 兼容层）", thirdParty: false
     )
 
     static let f2zSpeed = FirmwareAsset(
         fileName: "F2Z_DIS_v865_25.bin",
         sha256: "8ada27246f41818f41cc9333c0eff4798119b578fa7abb0e6c61165f21861672",
-        size: 412_840, label: "F2z 110 MAX 显示解速 v865", thirdParty: false
+        size: 412_840, label: "F2z 110 显示解速 v865", thirdParty: false
+    )
+
+    static let f2zMaxStock = FirmwareAsset(
+        fileName: "F2Z_110MAX_DIS_2401_stock.bin",
+        sha256: "d75f06bab03a5d5c774066b00f5dfb3878c66dee5dfe8e1d795459dbad4740f2",
+        size: 423_320, label: "F2z 110 Max 原厂 v2401", thirdParty: false
+    )
+
+    static let f2zMaxSpeed = FirmwareAsset(
+        fileName: "F2Z_110MAX_DIS_2401_speed.bin",
+        sha256: "30f8b20f906e0fbe3b8988970099cb7aa4873ebe4c53358f57671ee8e0fb37e0",
+        size: 423_320, label: "F2z 110 Max 显示解速 v2401", thirdParty: false
+    )
+
+    static let f2zTft = FirmwareAsset(
+        fileName: "F2Z_110MAX_TFT_v342.bin",
+        sha256: "65973f1858607d63f0a0f2e98580fcb1f835e1afc5280c5bcfcae788775acfc1",
+        size: 1_791_552, label: "F2z 110 TFT v342（临时固件）", thirdParty: false
     )
 
     // MARK: TFT
@@ -155,7 +175,8 @@ enum FirmwareCatalog {
         case .mz3_30: return mz3Original
         case .mmax2: return mmax2Stock
         case .mzmix25: return mzmix25Stock
-        case .f2z110max: return f2zStock
+        case .f2z110: return f2zStock
+        case .f2z110max: return f2zMaxStock
         }
     }
 
@@ -165,7 +186,8 @@ enum FirmwareCatalog {
         case .mz3_30: return mz3Speed
         case .mmax2: return mmax2Speed
         case .mzmix25: return mzmix25Speed
-        case .f2z110max: return f2zSpeed
+        case .f2z110: return f2zSpeed
+        case .f2z110max: return f2zMaxSpeed
         }
     }
 
@@ -178,13 +200,14 @@ enum FirmwareCatalog {
     }
 
     static func tft(for profile: FirmwareProfile) -> FirmwareAsset? {
-        profile.hasTFT ? tftStock : nil
+        if profile == .f2z110 { return f2zTft }
+        return profile.hasTFT ? tftStock : nil
     }
 
     /// 只有 F2z 有救砖包：用 MZ2024 引导头包住 F2Z v865 载荷，
     /// 给那些被原厂 MZ2024 DIS 引导层拒绝 raw F2ZVCU 的车用。
     static func rescue(for profile: FirmwareProfile) -> FirmwareAsset? {
-        profile == .f2z110max ? f2zRescue : nil
+        profile == .f2z110 ? f2zRescue : nil
     }
 
     // MARK: - 读取与校验

@@ -92,7 +92,7 @@ struct RootView: View {
                 HStack {
                     StatusPill(text: connectionLabel, color: connectionColor)
                     Spacer()
-                    Text("v2.7.1 · iOS")
+                    Text("v2.7.9 · iOS")
                         .font(.system(size: 10, design: .monospaced))
                         .foregroundStyle(Color.nbTextDim)
                 }
@@ -355,7 +355,7 @@ struct RootView: View {
                     enabled: canWrite
                 ) { model.requestWrite(.disSpeed) }
 
-                if model.profile == .f2z110max {
+                if model.profile == .f2z110 {
                     ActionButton(
                         title: "写入 F2Z 救砖固件",
                         subtitle: "MZ2024 兼容层 · 仅用于被引导层拒绝 raw F2ZVCU 时",
@@ -455,10 +455,10 @@ struct RootView: View {
         Card {
             VStack(alignment: .leading, spacing: 8) {
                 SectionTitle(text: "TFT 彩屏", trailing: "暂不可用")
-                Text("上游 2.7.1 引用了 F2Z_110MAX_TFT_v342.bin，但仓库和 Release 都没有这个文件（SHA 65973f18…，1,791,552 字节）。")
+                Text("上游 2.7.9 明确：F2z 110 Max 没有 TFT，也没有救砖资产。TFT v342 属于 F2z 110。")
                     .font(.system(size: 11))
                     .foregroundStyle(Color.nbTextDim)
-                Text("所以 F2z 110 MAX 目前只提供 DIS 写入，避免点了按钮才报错。")
+                Text("所以这台车只提供 DIS 2401 原厂/显示解锁两种写入。")
                     .font(.system(size: 11))
                     .foregroundStyle(Color.nbWarn)
             }
@@ -609,7 +609,7 @@ struct RootView: View {
     private var aboutCard: some View {
         Card {
             VStack(alignment: .leading, spacing: 10) {
-                SectionTitle(text: "关于", trailing: "2.7.1")
+                SectionTitle(text: "关于", trailing: "2.7.9")
 
                 HStack(spacing: 10) {
                     Text("外观")

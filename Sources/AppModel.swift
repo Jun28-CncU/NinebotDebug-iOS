@@ -234,7 +234,7 @@ final class AppModel: ObservableObject {
         case "4LDA", "4LDB": target = .mz3_30
         case "2PDE": target = .mzmix25
         case "1RDA", "1RDF": target = .mmax2
-        case "0KDK": target = .f2z110max
+        case "0KDK": target = .f2z110
         default: target = nil
         }
         if let target, target != profile {
