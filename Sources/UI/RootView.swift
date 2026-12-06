@@ -98,7 +98,7 @@ struct RootView: View {
                             Text("12 秒").foregroundStyle(.secondary).font(.caption)
                         }
                     } icon: {
-                        IconTile(symbol: "dot.radiowaves.left.and.right", color: .green)
+                        IconTile(symbol: "dot.radiowaves.left.and.right")
                     }
                 }
                 .disabled(model.scanning)
@@ -109,7 +109,7 @@ struct RootView: View {
                     Label {
                         Text("设备列表")
                     } icon: {
-                        IconTile(symbol: "list.bullet", color: .blue)
+                        IconTile(symbol: "list.bullet")
                     }
                 }
 
@@ -120,7 +120,7 @@ struct RootView: View {
                         Label {
                             Text("直连上次设备")
                         } icon: {
-                            IconTile(symbol: "arrow.triangle.2.circlepath", color: .indigo)
+                            IconTile(symbol: "arrow.triangle.2.circlepath")
                         }
                     }
                 }
@@ -144,7 +144,7 @@ struct RootView: View {
                     Label {
                         Text("重新认证")
                     } icon: {
-                        IconTile(symbol: "arrow.clockwise", color: .blue)
+                        IconTile(symbol: "arrow.clockwise")
                     }
                 }
                 if model.hasSavedKey {
@@ -167,7 +167,7 @@ struct RootView: View {
                             Text("60 秒内按下车辆按键").font(.caption).foregroundStyle(.secondary)
                         }
                     } icon: {
-                        IconTile(symbol: "key.horizontal", color: .orange)
+                        IconTile(symbol: "key.horizontal")
                     }
                 }
                 .disabled(model.identity == nil || model.busy)
@@ -181,7 +181,7 @@ struct RootView: View {
                             Text("发送 0x5D 认证帧").font(.caption).foregroundStyle(.secondary)
                         }
                     } icon: {
-                        IconTile(symbol: "person.badge.key", color: .blue)
+                        IconTile(symbol: "person.badge.key")
                     }
                 }
                 .disabled(!model.hasSavedKey || model.busy)
@@ -195,7 +195,7 @@ struct RootView: View {
                     Label {
                         Text("重新读取身份")
                     } icon: {
-                        IconTile(symbol: "person.text.rectangle", color: .gray)
+                        IconTile(symbol: "person.text.rectangle")
                     }
                 }
                 .disabled(model.busy)
@@ -230,7 +230,7 @@ struct RootView: View {
                 Label {
                     Text("固件型号")
                 } icon: {
-                    IconTile(symbol: "shippingbox", color: .brown)
+                    IconTile(symbol: "shippingbox")
                 }
             }
 
@@ -241,9 +241,9 @@ struct RootView: View {
                     Text(asset.label)
                         .font(.subheadline)
                     Spacer()
-                    Text(model.checks[asset.fileName] == "OK" ? "已校验" : "校验中")
+                    Text(checkLabel(asset))
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(checkColor(asset))
                 }
             }
 
@@ -253,7 +253,7 @@ struct RootView: View {
                 Label {
                     Text("重新校验内置固件")
                 } icon: {
-                    IconTile(symbol: "checkmark.shield", color: .green)
+                    IconTile(symbol: "checkmark.shield")
                 }
             }
 
@@ -263,7 +263,7 @@ struct RootView: View {
                 Label {
                     Text("固件哈希")
                 } icon: {
-                    IconTile(symbol: "number", color: .gray)
+                    IconTile(symbol: "number")
                 }
             }
 
@@ -273,7 +273,7 @@ struct RootView: View {
                 Label {
                     Text("固件对比")
                 } icon: {
-                    IconTile(symbol: "arrow.left.arrow.right", color: .purple)
+                    IconTile(symbol: "arrow.left.arrow.right")
                 }
             }
         } header: {
@@ -298,6 +298,16 @@ struct RootView: View {
         model.checks[asset.fileName] == "OK"
     }
 
+    private func checkLabel(_ asset: FirmwareAsset) -> String {
+        guard let value = model.checks[asset.fileName] else { return "待校验" }
+        return value == "OK" ? "已校验" : "校验失败"
+    }
+
+    private func checkColor(_ asset: FirmwareAsset) -> Color {
+        guard let value = model.checks[asset.fileName] else { return .secondary }
+        return value == "OK" ? .green : .red
+    }
+
     // MARK: - 写入
 
     private var writeSection: some View {
@@ -312,7 +322,7 @@ struct RootView: View {
                     model.requestWrite(.disStock)
                 } label: {
                     writeLabel("恢复原厂固件", FirmwareCatalog.stock(for: model.profile).fileName,
-                               symbol: "arrow.down.doc", color: .green)
+                               symbol: "arrow.down.doc")
                 }
                 .disabled(!canWrite)
 
@@ -321,7 +331,7 @@ struct RootView: View {
                 } label: {
                     writeLabel("写入显示解锁",
                                model.profile.isThirdPartySpeed ? "第三方上传固件" : "只改显示限速",
-                               symbol: "speedometer", color: .orange)
+                               symbol: "speedometer")
                 }
                 .disabled(!canWrite)
 
@@ -330,7 +340,7 @@ struct RootView: View {
                         model.requestWrite(.disRescue)
                     } label: {
                         writeLabel("F2Z 救砖固件", "MZ2024 兼容层，仅限被引导层拒绝时",
-                                   symbol: "bandage", color: .red)
+                                   symbol: "bandage")
                     }
                     .disabled(!canWrite)
                 }
@@ -341,7 +351,7 @@ struct RootView: View {
                     } label: {
                         writeLabel("原厂 + 时间电压",
                                    FirmwareCatalog.voltage(for: model.profile, stock: true)?.fileName,
-                                   symbol: "clock", color: .teal)
+                                   symbol: "clock")
                     }
                     .disabled(!canWrite)
 
@@ -350,7 +360,7 @@ struct RootView: View {
                     } label: {
                         writeLabel("显示解锁 + 时间电压",
                                    FirmwareCatalog.voltage(for: model.profile, stock: false)?.fileName,
-                                   symbol: "clock.badge.checkmark", color: .pink)
+                                   symbol: "clock.badge.checkmark")
                     }
                     .disabled(!canWrite)
                 }
@@ -364,7 +374,7 @@ struct RootView: View {
         }
     }
 
-    private func writeLabel(_ title: String, _ subtitle: String?, symbol: String, color: Color) -> some View {
+    private func writeLabel(_ title: String, _ subtitle: String?, symbol: String) -> some View {
         Label {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
@@ -373,7 +383,7 @@ struct RootView: View {
                 }
             }
         } icon: {
-            IconTile(symbol: symbol, color: color)
+            IconTile(symbol: symbol)
         }
     }
 
@@ -390,7 +400,7 @@ struct RootView: View {
             } label: {
                 writeLabel("恢复 TFT 原厂",
                            FirmwareCatalog.tft(for: model.profile)?.fileName,
-                           symbol: "rectangle.on.rectangle", color: .blue)
+                           symbol: "rectangle.on.rectangle")
             }
             .disabled(!canWrite)
 
@@ -400,7 +410,7 @@ struct RootView: View {
                 Label {
                     Text(model.customTFT.map { "自定义 TFT：\($0.name)" } ?? "选择自定义 TFT 文件")
                 } icon: {
-                    IconTile(symbol: "folder", color: .gray)
+                    IconTile(symbol: "folder")
                 }
             }
 
@@ -439,7 +449,7 @@ struct RootView: View {
                 Label {
                     Text("发送到两侧灯条")
                 } icon: {
-                    IconTile(symbol: "lightbulb.fill", color: .yellow)
+                    IconTile(symbol: "lightbulb.fill")
                 }
             }
             .disabled(!model.authenticated)
@@ -520,7 +530,7 @@ struct RootView: View {
                         Text("\(model.logLines.count) 行").foregroundStyle(.secondary)
                     }
                 } icon: {
-                    IconTile(symbol: "text.alignleft", color: .gray)
+                    IconTile(symbol: "text.alignleft")
                 }
             }
             if let last = model.logLines.last {
@@ -555,7 +565,7 @@ struct RootView: View {
                 Label {
                     Text("协议自检")
                 } icon: {
-                    IconTile(symbol: "checkmark.seal", color: .green)
+                    IconTile(symbol: "checkmark.seal")
                 }
             }
 
@@ -581,7 +591,7 @@ struct RootView: View {
                 Label {
                     Text("免责声明")
                 } icon: {
-                    IconTile(symbol: "exclamationmark.shield", color: .orange)
+                    IconTile(symbol: "exclamationmark.shield")
                 }
             }
         } header: {
