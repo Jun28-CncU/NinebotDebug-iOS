@@ -12,7 +12,6 @@ struct RootView: View {
             Form {
                 connectionSection
                 authSection
-                firmwareSection
                 writeSection
                 if model.authenticated, model.profile.hasTFT {
                     tftSection
@@ -251,9 +250,34 @@ struct RootView: View {
         }
     }
 
-    // MARK: - 固件方案
+    private var firmwareRows: [FirmwareAsset] {
+        [
+            FirmwareCatalog.stock(for: model.profile),
+            FirmwareCatalog.speed(for: model.profile),
+            FirmwareCatalog.voltage(for: model.profile, stock: true),
+            FirmwareCatalog.voltage(for: model.profile, stock: false),
+            FirmwareCatalog.rescue(for: model.profile),
+            FirmwareCatalog.tft(for: model.profile),
+        ].compactMap { $0 }
+    }
 
-    private var firmwareSection: some View {
+    private func checkOK(_ asset: FirmwareAsset) -> Bool {
+        model.checks[asset.fileName] == "OK"
+    }
+
+    private func checkLabel(_ asset: FirmwareAsset) -> String {
+        guard let value = model.checks[asset.fileName] else { return "待校验" }
+        return value == "OK" ? "已校验" : "校验失败"
+    }
+
+    private func checkColor(_ asset: FirmwareAsset) -> Color {
+        guard let value = model.checks[asset.fileName] else { return .secondary }
+        return value == "OK" ? .green : .red
+    }
+
+    // MARK: - ③ 写入
+
+    private var writeSection: some View {
         Section {
             Picker(selection: Binding(
                 get: { model.profile },
@@ -291,71 +315,7 @@ struct RootView: View {
                         IconTile(symbol: "checkmark.shield")
                     }
                 }
-            }
 
-            NavigationLink {
-                FirmwareHashView(model: model)
-            } label: {
-                Label {
-                    Text("固件哈希")
-                } icon: {
-                    IconTile(symbol: "number")
-                }
-            }
-
-            NavigationLink {
-                FirmwareDiffView(model: model)
-            } label: {
-                Label {
-                    Text("固件对比")
-                } icon: {
-                    IconTile(symbol: "arrow.left.arrow.right")
-                }
-            }
-        } header: {
-            Text("固件方案")
-        } footer: {
-            Text(model.authenticated
-                 ? "内置固件会做明文校验 + 重新加密比对上游 SHA-256，任何一步不符都会拒绝写入。"
-                 : "认证完成后会显示每个固件的校验状态。")
-        }
-    }
-
-    private var firmwareRows: [FirmwareAsset] {
-        [
-            FirmwareCatalog.stock(for: model.profile),
-            FirmwareCatalog.speed(for: model.profile),
-            FirmwareCatalog.voltage(for: model.profile, stock: true),
-            FirmwareCatalog.voltage(for: model.profile, stock: false),
-            FirmwareCatalog.rescue(for: model.profile),
-            FirmwareCatalog.tft(for: model.profile),
-        ].compactMap { $0 }
-    }
-
-    private func checkOK(_ asset: FirmwareAsset) -> Bool {
-        model.checks[asset.fileName] == "OK"
-    }
-
-    private func checkLabel(_ asset: FirmwareAsset) -> String {
-        guard let value = model.checks[asset.fileName] else { return "待校验" }
-        return value == "OK" ? "已校验" : "校验失败"
-    }
-
-    private func checkColor(_ asset: FirmwareAsset) -> Color {
-        guard let value = model.checks[asset.fileName] else { return .secondary }
-        return value == "OK" ? .green : .red
-    }
-
-    // MARK: - ③ 写入
-
-    private var writeSection: some View {
-        Section {
-            if !model.authenticated {
-                HStack(spacing: 10) {
-                    Image(systemName: "lock.fill").foregroundStyle(.secondary)
-                    Text("完成认证后解锁写入").foregroundStyle(.secondary)
-                }
-            } else {
                 Button {
                     model.requestWrite(.disStock)
                 } label: {
@@ -418,14 +378,41 @@ struct RootView: View {
                         Label("写入自定义 DIS", systemImage: "exclamationmark.triangle")
                     }
                 }
+            } else {
+                HStack(spacing: 10) {
+                    Image(systemName: "lock.fill").foregroundStyle(.secondary)
+                    Text("完成认证后解锁写入").foregroundStyle(.secondary)
+                }
+            }
+
+            NavigationLink {
+                FirmwareHashView(model: model)
+            } label: {
+                Label {
+                    Text("固件哈希")
+                } icon: {
+                    IconTile(symbol: "number")
+                }
+            }
+
+            NavigationLink {
+                FirmwareDiffView(model: model)
+            } label: {
+                Label {
+                    Text("固件对比")
+                } icon: {
+                    IconTile(symbol: "arrow.left.arrow.right")
+                }
             }
         } header: {
             stepHeader(3, "写入 · DIS 0x01", done: false, current: model.authenticated)
         } footer: {
             if model.authenticated {
                 Text(model.selfTestOK == true
-                     ? "写入前两次确认；过程中保持 App 在前台。"
+                     ? "内置固件已按上游 SHA-256 校验；写入前两次确认，过程中保持 App 在前台。"
                      : "协议自检未通过，写入不可用（在「关于」里运行）。")
+            } else {
+                Text("可以先选好固件型号，认证后即可写入。")
             }
         }
     }
