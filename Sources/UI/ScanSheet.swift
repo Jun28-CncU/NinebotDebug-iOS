@@ -80,13 +80,8 @@ struct ScanSheet: View {
     }
 }
 
-struct DisclaimerView: View {
-    let onAccept: () -> Void
-    let onCancel: () -> Void
-    var colorScheme: ColorScheme? = nil
-    @State private var agreed = false
-
-    private let points: [String] = [
+enum DisclaimerCopy {
+    static let points: [String] = [
         "本工具会通过 BLE 向仪表写入 DIS / TFT 固件，写入内容会改变车辆行为，包括速度显示上限。",
         "仅在你拥有该车辆、并了解当地法规的前提下使用。解除限速可能违反电动自行车强制标准，并影响保险与事故责任认定。",
         "写入前必须确认目标板 ID、车型方案与固件包一致；过程中保持供电，不要熄火或远离蓝牙范围。",
@@ -94,6 +89,13 @@ struct DisclaimerView: View {
         "第三方上传固件不受本应用作者控制，请自行确认来源与哈希。",
         "本项目源码免费公开。如果你为它付过钱，那是转卖者收取的费用，与开发者无关；任何转卖或盈利行为都不代表本项目的授权。",
     ]
+}
+
+struct DisclaimerView: View {
+    let onAccept: () -> Void
+    let onCancel: () -> Void
+    var colorScheme: ColorScheme? = nil
+    @State private var agreed = false
 
     var body: some View {
         NavigationStack {
@@ -101,7 +103,7 @@ struct DisclaimerView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     Text("固件写入免责声明")
                         .font(.title3.bold())
-                    ForEach(points, id: \.self) { text in
+                    ForEach(DisclaimerCopy.points, id: \.self) { text in
                         HStack(alignment: .top, spacing: 8) {
                             Circle().fill(Color.orange).frame(width: 5, height: 5).padding(.top, 6)
                             Text(text).font(.footnote).fixedSize(horizontal: false, vertical: true)
@@ -124,6 +126,27 @@ struct DisclaimerView: View {
                 }
             }
         }
+        .preferredColorScheme(colorScheme)
+    }
+}
+
+struct DisclaimerDocumentView: View {
+    var colorScheme: ColorScheme? = nil
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                ForEach(DisclaimerCopy.points, id: \.self) { text in
+                    HStack(alignment: .top, spacing: 8) {
+                        Circle().fill(Color.orange).frame(width: 5, height: 5).padding(.top, 6)
+                        Text(text).font(.footnote).fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
+            .padding(20)
+        }
+        .navigationTitle("免责声明")
+        .navigationBarTitleDisplayMode(.inline)
         .preferredColorScheme(colorScheme)
     }
 }

@@ -288,6 +288,7 @@ final class AppModel: ObservableObject {
         status = "正在准备临时配对…"
         Task {
             UIApplication.shared.isIdleTimerDisabled = true
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
             defer {
                 busy = false
                 UIApplication.shared.isIdleTimerDisabled = false
@@ -403,6 +404,7 @@ final class AppModel: ObservableObject {
         appendLog("===== 开始写入 \(kind.logTitle) =====")
         Task {
             UIApplication.shared.isIdleTimerDisabled = true
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
             defer {
                 busy = false
                 UIApplication.shared.isIdleTimerDisabled = false
@@ -433,10 +435,12 @@ final class AppModel: ObservableObject {
                 }
                 progress = 1
                 stage = "写入完成"
+                UINotificationFeedbackGenerator().notificationOccurred(.success)
                 status = "固件写入完成"
                 appendLog("===== 写入完成 =====")
             } catch {
                 stage = "写入失败"
+                UINotificationFeedbackGenerator().notificationOccurred(.error)
                 status = error.localizedDescription
                 appendLog("===== 写入失败：\(error.localizedDescription) =====")
                 alert = AlertState(title: "写入中断", message: error.localizedDescription)
