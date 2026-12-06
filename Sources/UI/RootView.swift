@@ -14,12 +14,14 @@ struct RootView: View {
                 authSection
                 firmwareSection
                 writeSection
-                if model.profile.hasTFT {
+                if model.authenticated, model.profile.hasTFT {
                     tftSection
-                } else if model.profile == .f2z110max {
+                } else if model.authenticated, model.profile == .f2z110max {
                     tftUnavailableSection
                 }
-                lightSection
+                if model.authenticated {
+                    lightSection
+                }
                 if model.busy || !model.stage.isEmpty {
                     progressSection
                 }
@@ -62,23 +64,42 @@ struct RootView: View {
         }
     }
 
-    // MARK: - 连接
+    // MARK: - 步骤头
+
+    private func stepHeader(_ index: Int, _ title: String, done: Bool, current: Bool) -> some View {
+        HStack(spacing: 6) {
+            ZStack {
+                Circle().fill(done ? Color.green : (current ? Color.accentColor : Color.secondary.opacity(0.22)))
+                if done {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 9, weight: .bold))
+                        .foregroundStyle(.white)
+                } else {
+                    Text("\(index)")
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundStyle(current ? .white : .secondary)
+                }
+            }
+            .frame(width: 18, height: 18)
+            Text(title)
+        }
+        .textCase(nil)
+    }
+
+    // MARK: - ① 连接
 
     private var connectionSection: some View {
         Section {
-            HStack(spacing: 12) {
-                IconTile(symbol: model.connected ? "checkmark.circle.fill" : "circle.dotted",
-                         color: model.connected ? .green : .gray)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(model.deviceTitle).font(.body)
-                    Text(model.status).font(.caption).foregroundStyle(.secondary)
-                }
-                Spacer()
-            }
-
             if model.connected {
+                LabeledContent("车辆", value: model.deviceTitle)
                 if let serial = model.identity?.serial {
                     LabeledContent("序列号", value: serial)
+                }
+                LabeledContent("状态") {
+                    Text(model.status)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.trailing)
                 }
                 Button(role: .destructive) {
                     model.disconnect()
@@ -86,6 +107,12 @@ struct RootView: View {
                     Label("断开连接", systemImage: "bolt.slash")
                 }
             } else {
+                LabeledContent("状态") {
+                    Text(model.status)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.trailing)
+                }
                 Button {
                     model.startScan()
                 } label: {
@@ -93,7 +120,7 @@ struct RootView: View {
                         HStack {
                             Text(model.scanning ? "扫描中…" : "扫描车辆")
                             Spacer()
-                            Text("12 秒").foregroundStyle(.secondary).font(.caption)
+                            Text("12 秒").font(.caption).foregroundStyle(.secondary)
                         }
                     } icon: {
                         IconTile(symbol: "dot.radiowaves.left.and.right")
@@ -124,32 +151,27 @@ struct RootView: View {
                 }
             }
         } header: {
-            Text("连接")
+            stepHeader(1, "连接", done: model.connected, current: !model.connected)
         } footer: {
-            Text(model.connected ? "已连接，下一步完成 Encryption2 认证。" : "让仪表保持通电，扫描会持续 12 秒。")
+            if !model.connected {
+                Text("让仪表保持通电，扫描会持续 12 秒。")
+            }
         }
     }
 
-    // MARK: - 认证
+    // MARK: - ② 认证
 
     private var authSection: some View {
         Section {
             if !model.connected {
                 HStack(spacing: 10) {
                     Image(systemName: "lock.fill").foregroundStyle(.secondary)
-                    Text("先连接车辆，读取身份后才能配对").foregroundStyle(.secondary)
-                }
-                Button {
-                    model.showScanner()
-                } label: {
-                    Label {
-                        Text("选择车辆…")
-                    } icon: {
-                        IconTile(symbol: "list.bullet")
-                    }
+                    Text("连接车辆后可认证").foregroundStyle(.secondary)
                 }
             } else if model.authenticated {
-                LabeledContent("Encryption2", value: "已认证")
+                LabeledContent("状态") {
+                    Text("已认证").foregroundStyle(.green)
+                }
                 Button {
                     model.loginWithSavedKey()
                 } label: {
@@ -221,9 +243,11 @@ struct RootView: View {
                 }
             }
         } header: {
-            Text("认证")
+            stepHeader(2, "认证", done: model.authenticated, current: model.connected && !model.authenticated)
         } footer: {
-            Text(model.authenticated ? "认证已完成，可以执行固件写入。" : "身份读取成功后，车辆需要临时配对或本机密钥认证。")
+            if model.connected && !model.authenticated {
+                Text("身份读取成功后，车辆需要临时配对或本机密钥认证。")
+            }
         }
     }
 
@@ -246,26 +270,26 @@ struct RootView: View {
                 }
             }
 
-            ForEach(firmwareRows, id: \.fileName) { asset in
-                HStack(spacing: 10) {
-                    Image(systemName: checkOK(asset) ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
-                        .foregroundStyle(checkOK(asset) ? .green : .red)
-                    Text(asset.label)
-                        .font(.subheadline)
-                    Spacer()
-                    Text(checkLabel(asset))
-                        .font(.caption)
-                        .foregroundStyle(checkColor(asset))
+            if model.authenticated {
+                ForEach(firmwareRows, id: \.fileName) { asset in
+                    HStack(spacing: 10) {
+                        Image(systemName: checkOK(asset) ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
+                            .foregroundStyle(checkOK(asset) ? .green : .red)
+                        Text(asset.label).font(.subheadline)
+                        Spacer()
+                        Text(checkLabel(asset))
+                            .font(.caption)
+                            .foregroundStyle(checkColor(asset))
+                    }
                 }
-            }
-
-            Button {
-                model.verifyProfile()
-            } label: {
-                Label {
-                    Text("重新校验内置固件")
-                } icon: {
-                    IconTile(symbol: "checkmark.shield")
+                Button {
+                    model.verifyProfile()
+                } label: {
+                    Label {
+                        Text("重新校验内置固件")
+                    } icon: {
+                        IconTile(symbol: "checkmark.shield")
+                    }
                 }
             }
 
@@ -291,7 +315,9 @@ struct RootView: View {
         } header: {
             Text("固件方案")
         } footer: {
-            Text("内置固件会做明文校验 + 重新加密比对上游 SHA-256，任何一步不符都会拒绝写入。")
+            Text(model.authenticated
+                 ? "内置固件会做明文校验 + 重新加密比对上游 SHA-256，任何一步不符都会拒绝写入。"
+                 : "认证完成后会显示每个固件的校验状态。")
         }
     }
 
@@ -320,7 +346,7 @@ struct RootView: View {
         return value == "OK" ? .green : .red
     }
 
-    // MARK: - 写入
+    // MARK: - ③ 写入
 
     private var writeSection: some View {
         Section {
@@ -333,8 +359,7 @@ struct RootView: View {
                 Button {
                     model.requestWrite(.disStock)
                 } label: {
-                    writeLabel("恢复原厂固件", FirmwareCatalog.stock(for: model.profile).fileName,
-                               symbol: "arrow.down.doc")
+                    writeLabel("恢复原厂固件", FirmwareCatalog.stock(for: model.profile).fileName, symbol: "arrow.down.doc")
                 }
                 .disabled(!canWrite)
 
@@ -351,8 +376,7 @@ struct RootView: View {
                     Button {
                         model.requestWrite(.disRescue)
                     } label: {
-                        writeLabel("F2Z 救砖固件", "MZ2024 兼容层，仅限被引导层拒绝时",
-                                   symbol: "bandage")
+                        writeLabel("F2Z 救砖固件", "MZ2024 兼容层，仅限被引导层拒绝时", symbol: "bandage")
                     }
                     .disabled(!canWrite)
                 }
@@ -376,13 +400,33 @@ struct RootView: View {
                     }
                     .disabled(!canWrite)
                 }
+
+                Button {
+                    importingDIS = true
+                } label: {
+                    Label {
+                        Text(model.customDIS.map { "自定义 DIS：\($0.name)" } ?? "选择自定义 DIS 文件")
+                    } icon: {
+                        IconTile(symbol: "folder")
+                    }
+                }
+
+                if model.customDIS != nil {
+                    Button(role: .destructive) {
+                        model.requestWrite(.customDIS)
+                    } label: {
+                        Label("写入自定义 DIS", systemImage: "exclamationmark.triangle")
+                    }
+                }
             }
         } header: {
-            Text("写入 · DIS 0x01")
+            stepHeader(3, "写入 · DIS 0x01", done: false, current: model.authenticated)
         } footer: {
-            Text(model.selfTestOK == true
-                 ? "写入前两次确认；过程中保持 App 在前台。"
-                 : "协议自检未通过，写入不可用（在「关于」里运行）。")
+            if model.authenticated {
+                Text(model.selfTestOK == true
+                     ? "写入前两次确认；过程中保持 App 在前台。"
+                     : "协议自检未通过，写入不可用（在「关于」里运行）。")
+            }
         }
     }
 
@@ -464,7 +508,6 @@ struct RootView: View {
                     IconTile(symbol: "lightbulb.fill")
                 }
             }
-            .disabled(!model.authenticated)
 
             HStack(spacing: 18) {
                 preset("白", .white)
@@ -504,7 +547,6 @@ struct RootView: View {
             }
         }
         .buttonStyle(.plain)
-        .disabled(!model.authenticated)
     }
 
     // MARK: - 进度
@@ -638,7 +680,6 @@ struct RootView: View {
 
 struct IconTile: View {
     let symbol: String
-    var color: Color = .accentColor
 
     var body: some View {
         Image(systemName: symbol)
@@ -646,7 +687,7 @@ struct IconTile: View {
             .foregroundStyle(.white)
             .frame(width: 29, height: 29)
             .background(
-                RoundedRectangle(cornerRadius: 7, style: .continuous).fill(color)
+                RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Color.accentColor)
             )
     }
 }
