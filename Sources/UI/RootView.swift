@@ -11,9 +11,7 @@ struct RootView: View {
         NavigationStack {
             Form {
                 connectionSection
-                if model.connected || model.identity != nil {
-                    authSection
-                }
+                authSection
                 firmwareSection
                 writeSection
                 if model.profile.hasTFT {
@@ -136,7 +134,21 @@ struct RootView: View {
 
     private var authSection: some View {
         Section {
-            if model.authenticated {
+            if !model.connected {
+                HStack(spacing: 10) {
+                    Image(systemName: "lock.fill").foregroundStyle(.secondary)
+                    Text("先连接车辆，读取身份后才能配对").foregroundStyle(.secondary)
+                }
+                Button {
+                    model.showScanner()
+                } label: {
+                    Label {
+                        Text("选择车辆…")
+                    } icon: {
+                        IconTile(symbol: "list.bullet")
+                    }
+                }
+            } else if model.authenticated {
                 LabeledContent("Encryption2", value: "已认证")
                 Button {
                     model.loginWithSavedKey()
