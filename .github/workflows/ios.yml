@@ -61,16 +61,14 @@ jobs:
           path: NinebotDebug-unsigned.ipa
           retention-days: 30
 
-      - name: Publish rolling release
+      - name: Publish release
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: ncipollo/release-action@v1
         with:
-          tag: latest
-          name: Latest unsigned build
+          tag: v${{ env.MARKETING_VERSION }}
+          name: 仪表调试 ${{ env.MARKETING_VERSION }}
           body: "自动构建的未签名 IPA。安装需要自行签名（Sideloadly / AltStore / ESign）。写入固件有风险，请先跑协议自检。"
           artifacts: NinebotDebug-unsigned.ipa
-          allowUpdates: true
-          replacesArtifacts: true
           token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Refresh AltStore source
