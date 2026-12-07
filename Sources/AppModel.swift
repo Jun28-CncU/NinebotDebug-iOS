@@ -71,7 +71,7 @@ final class AppModel: ObservableObject {
     @Published var throttleInputs: ThrottleLighting.Inputs?
     @Published var throttleLoaded = false
     @Published var throttleBusy = false
-    @Published var lighting: LightingProtocol.Settings = .defaults
+    @Published var lighting: LightingProtocol.Settings = LightingProtocol.defaults
     @Published var pBreathe = (r: 255, g: 105, b: 180)
     @Published var powerSample: PowerDiagnostic.Sample?
     @Published var powerPeak: PowerPeak.Snapshot?
