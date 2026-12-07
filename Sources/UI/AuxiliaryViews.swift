@@ -158,3 +158,66 @@ struct FirmwareDiffView: View {
         }
     }
 }
+
+struct SavedKeysView: View {
+    @ObservedObject var model: AppModel
+    @State private var confirmClear = false
+
+    private static let formatter: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "yyyy-MM-dd HH:mm"
+        return f
+    }()
+
+    var body: some View {
+        List {
+            if model.savedKeys.isEmpty {
+                Text("还没有保存的密钥。配对成功后会自动记录在这里。")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+            ForEach(model.savedKeys) { key in
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 6) {
+                        Text(key.name.isEmpty ? "未知车型" : key.name)
+                            .font(.subheadline.weight(.semibold))
+                        if key.legacy {
+                            Text("旧格式")
+                                .font(.caption2)
+                                .foregroundStyle(.orange)
+                        }
+                        Spacer()
+                    }
+                    Text(key.serial.isEmpty ? key.id.uuidString : key.serial)
+                        .font(.caption2.monospaced())
+                        .foregroundStyle(.secondary)
+                    if let saved = key.savedAt {
+                        let used = key.lastUsedAt.map { " · 最近使用 \(Self.formatter.string(from: $0))" } ?? ""
+                        Text("保存于 \(Self.formatter.string(from: saved))\(used)")
+                            .font(.caption2)
+                            .foregroundStyle(.tertiary)
+                    }
+                }
+                .padding(.vertical, 2)
+            }
+            .onDelete { indexSet in
+                for index in indexSet {
+                    model.deleteSavedKey(model.savedKeys[index])
+                }
+            }
+        }
+        .navigationTitle("已保存密钥")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("清空", role: .destructive) { confirmClear = true }
+                    .disabled(model.savedKeys.isEmpty)
+            }
+        }
+        .confirmationDialog("清空全部已保存的密钥？", isPresented: $confirmClear, titleVisibility: .visible) {
+            Button("清空全部", role: .destructive) { model.deleteAllSavedKeys() }
+            Button("取消", role: .cancel) {}
+        }
+        .onAppear { model.refreshSavedKeys() }
+    }
+}

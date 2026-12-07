@@ -66,6 +66,7 @@ final class AppModel: ObservableObject {
     // 车辆
     @Published var identity: VehicleIdentity?
     @Published var hasSavedKey = false
+    @Published var savedKeys: [SavedKey] = []
     @Published var lastDeviceID: UUID?
     @Published var lastDeviceName = ""
     @Published var profile: FirmwareProfile = .untested
@@ -144,6 +145,7 @@ final class AppModel: ObservableObject {
             lastDeviceID = uuid
             lastDeviceName = UserDefaults.standard.string(forKey: "ninebot.lastDeviceName") ?? ""
         }
+        refreshSavedKeys()
         Task { self.runSelfTest() }
     }
 
@@ -256,6 +258,8 @@ final class AppModel: ObservableObject {
         Task {
             do {
                 try await client.login(key: key)
+                if let device = connectedDeviceID { keyStore.touch(for: device) }
+                refreshSavedKeys()
                 authenticated = true
                 status = "认证成功，可以执行固件操作"
                 appendLog("[AUTH] 使用本机密钥完成认证")
@@ -283,7 +287,7 @@ final class AppModel: ObservableObject {
     }
 
     private func executePairing() {
-        guard let device = connectedDeviceID, identity != nil else { return }
+        guard let device = connectedDeviceID, let identity else { return }
         busy = true
         status = "正在准备临时配对…"
         Task {
@@ -295,7 +299,8 @@ final class AppModel: ObservableObject {
             }
             do {
                 let key = try await client.pair()
-                keyStore.save(key, for: device)
+                keyStore.save(key, name: deviceTitle, serial: identity.serial, for: device)
+                refreshSavedKeys()
                 hasSavedKey = true
                 authenticated = true
                 status = "配对成功，密钥已保存到 Keychain"
@@ -313,7 +318,24 @@ final class AppModel: ObservableObject {
         guard let device = connectedDeviceID else { return }
         keyStore.delete(for: device)
         hasSavedKey = false
+        refreshSavedKeys()
         appendLog("[KEY] 已删除本机保存的配对密钥")
+    }
+
+    func refreshSavedKeys() {
+        savedKeys = keyStore.all()
+    }
+
+    func deleteSavedKey(_ key: SavedKey) {
+        keyStore.delete(for: key.id)
+        if key.id == connectedDeviceID { hasSavedKey = false }
+        refreshSavedKeys()
+    }
+
+    func deleteAllSavedKeys() {
+        keyStore.deleteAll()
+        hasSavedKey = false
+        refreshSavedKeys()
     }
 
     // MARK: - 固件

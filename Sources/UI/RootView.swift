@@ -600,6 +600,20 @@ struct RootView: View {
             }
             .pickerStyle(.segmented)
 
+            NavigationLink {
+                SavedKeysView(model: model)
+            } label: {
+                Label {
+                    HStack {
+                        Text("已保存密钥")
+                        Spacer()
+                        Text("\(model.savedKeys.count)").foregroundStyle(.secondary)
+                    }
+                } icon: {
+                    IconTile(symbol: "key.fill")
+                }
+            }
+
             Button {
                 model.runSelfTest()
             } label: {
