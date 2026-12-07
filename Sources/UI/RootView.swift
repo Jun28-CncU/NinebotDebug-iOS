@@ -21,6 +21,9 @@ struct RootView: View {
                 if model.authenticated {
                     lightSection
                 }
+                if model.authenticated, model.profile == .mzmix2024 {
+                    throttleLightSection
+                }
                 if model.busy || !model.stage.isEmpty {
                     progressSection
                 }
@@ -332,6 +335,15 @@ struct RootView: View {
                 }
                 .disabled(!canWrite)
 
+                if model.profile == .mzmix2024 {
+                    Button {
+                        model.requestWrite(.lightingFirmware)
+                    } label: {
+                        writeLabel("写入灯效固件 v6", "DIS v601 专用，刷完才有灯光设置", symbol: "lightbulb.led")
+                    }
+                    .disabled(!canWrite)
+                }
+
                 if model.profile == .f2z110max {
                     Button {
                         model.requestWrite(.disRescue)
@@ -534,6 +546,86 @@ struct RootView: View {
             }
         }
         .buttonStyle(.plain)
+    }
+
+    private var throttleLightSection: some View {
+        Section {
+            Button {
+                model.readThrottle()
+            } label: {
+                Label {
+                    Text(model.throttleLoaded ? "重新读取设置" : "读取当前设置")
+                } icon: {
+                    IconTile(symbol: "arrow.down.circle")
+                }
+            }
+            .disabled(model.throttleBusy)
+
+            Toggle("启用油门爆闪", isOn: $model.throttle.enabled)
+            HStack {
+                Text("阈值")
+                Slider(value: Binding(
+                    get: { Double(model.throttle.thresholdPercent) },
+                    set: { model.throttle.thresholdPercent = Int($0.rounded()) }
+                ), in: 0...100, step: 1)
+                Text("\(model.throttle.thresholdPercent)%")
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(.secondary)
+                    .frame(width: 38, alignment: .trailing)
+            }
+            ColorPicker("颜色", selection: Binding(
+                get: { model.throttle.color },
+                set: { model.setThrottleColor($0) }
+            ), supportsOpacity: false)
+            Picker("输入来源", selection: $model.throttle.source) {
+                Text("A · mcu_handle").tag(0)
+                Text("B · handle_ad").tag(1)
+                Text("C · vcu_can").tag(2)
+            }
+
+            Button {
+                model.readThrottleInputs()
+            } label: {
+                Label {
+                    Text("读取油门输入")
+                } icon: {
+                    IconTile(symbol: "waveform.path.ecg")
+                }
+            }
+            .disabled(model.throttleBusy)
+
+            if let inputs = model.throttleInputs {
+                Text("A \(inputs.valid(for: 0) ? "\(inputs.mcuHandle)" : "—")   B \(inputs.valid(for: 1) ? "\(inputs.localHandleAD)" : "—")   C \(inputs.valid(for: 2) ? "\(inputs.vcuCanHandleAD)" : "—")   5V \(inputs.vcu5vAD)")
+                    .font(.caption.monospaced())
+                    .foregroundStyle(.secondary)
+            }
+
+            HStack(spacing: 14) {
+                Button("记录松开点") { model.calibrateThrottle(false) }
+                    .disabled(model.throttleInputs == nil)
+                Button("记录全油门") { model.calibrateThrottle(true) }
+                    .disabled(model.throttleInputs == nil)
+            }
+            .buttonStyle(.borderless)
+
+            Button {
+                model.writeThrottle()
+            } label: {
+                Label {
+                    Text("写入设置")
+                } icon: {
+                    IconTile(symbol: "arrow.up.circle")
+                }
+            }
+            .disabled(model.throttleBusy || !model.throttle.calibrated)
+
+            Button("恢复默认") { model.resetThrottle() }
+                .disabled(model.throttleBusy)
+        } header: {
+            Text("灯光 · 油门爆闪")
+        } footer: {
+            Text("需要先刷「灯效固件 v6」。松开点与全油门点必须不同才能启用；写入后请断电重启仪表。")
+        }
     }
 
     // MARK: - 进度

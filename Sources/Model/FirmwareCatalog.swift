@@ -4,6 +4,7 @@ enum FirmwareProfile: String, CaseIterable, Identifiable {
     case mzmix2024 = "MZMIX2024"
     case untested = "未测试固件"
     case mz3_30 = "MZ3 30"
+    case fz330 = "FZ330"
     case mmax2 = "Mmax2 110P"
     case mzmix25 = "MZ MIX 25"
     case f2z110 = "F2z 110"
@@ -22,6 +23,7 @@ enum FirmwareProfile: String, CaseIterable, Identifiable {
         case .mzmix2024: return "原电压源 0xB1"
         case .untested: return "修正电压源 0x33"
         case .mz3_30: return "Mz3 30 v2.37.8412"
+        case .fz330: return "FZ330 DIS 61358"
         case .mmax2: return "Mmax2 110P v6.4.1"
         case .mzmix25: return "MZ MIX 25 v3.1.5"
         case .f2z110: return "F2z 110 v865"
@@ -92,6 +94,30 @@ enum FirmwareCatalog {
         sha256: "eefcb3c7a4a13f295e041a79b0ff09ac0cc434e37a0f8db7102446c5ae1c74dc",
         plainSha256: "8a7cc4de8352f989c5a84067be8aa65d5ee87bb904350d085289289fac5c1ac0",
         size: 385_024, label: "DIS 显示解锁 + 时间电压 V2 (0x33)", thirdParty: false
+    )
+
+    // MARK: FZ330（上游 2.8.0）
+
+    static let fz330Stock = FirmwareAsset(
+        fileName: "FZ330_DIS_61358_stock.bin",
+        sha256: "87b9c481a582a1d8f7ee98728470778fda569b98ef75d44415e075ffdbc2d86d",
+        plainSha256: "1f17d6fc5908736683c5d0068b44f0d1ce10156c7677d5d536a005b82aa265c6",
+        size: 404_728, label: "FZ330 原厂 61358", thirdParty: false
+    )
+
+    static let fz330Speed = FirmwareAsset(
+        fileName: "FZ330_DIS_61358_speed_v4.bin",
+        sha256: "911364703f9833233b3b25f21ce02428cae53942d85f029fe1f1bcb85bf0f7f0",
+        plainSha256: "8e9ace1113f162046eda364522d64073965e8f18ae2acbc5de0815a2a5d2c99a",
+        size: 404_728, label: "FZ330 显示解速 v4", thirdParty: false
+    )
+
+    /// 独立灯效固件：仅用于 MZMIX2024 的 DIS v601，刷完才有 F2/F3 的灯光设置。
+    static let lightingFirmware = FirmwareAsset(
+        fileName: "DIS_v601_v4_Lighting_BLE_v6_blueEncrypt.bin",
+        sha256: "dff6cddcd99fffc85588f7da0577696a3fce3443e91b398f973227eb9182439e",
+        plainSha256: "c0bb3e5b84a535dfc72b3af0069c326ae7b1cebc9f8fa06b9a678ec45e5b06a2",
+        size: 392_712, label: "灯效固件 v6（DIS v601）", thirdParty: false
     )
 
     // MARK: 其它车型
@@ -197,6 +223,7 @@ enum FirmwareCatalog {
         switch profile {
         case .mzmix2024, .untested: return disStock
         case .mz3_30: return mz3Original
+        case .fz330: return fz330Stock
         case .mmax2: return mmax2Stock
         case .mzmix25: return mzmix25Stock
         case .f2z110: return f2zStock
@@ -208,6 +235,7 @@ enum FirmwareCatalog {
         switch profile {
         case .mzmix2024, .untested: return disSpeed
         case .mz3_30: return mz3Speed
+        case .fz330: return fz330Speed
         case .mmax2: return mmax2Speed
         case .mzmix25: return mzmix25Speed
         case .f2z110: return f2zSpeed

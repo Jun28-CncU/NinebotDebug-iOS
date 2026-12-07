@@ -67,6 +67,10 @@ final class AppModel: ObservableObject {
     @Published var identity: VehicleIdentity?
     @Published var hasSavedKey = false
     @Published var savedKeys: [SavedKey] = []
+    @Published var throttle: ThrottleLighting.Settings = .default
+    @Published var throttleInputs: ThrottleLighting.Inputs?
+    @Published var throttleLoaded = false
+    @Published var throttleBusy = false
     @Published var lastDeviceID: UUID?
     @Published var lastDeviceName = ""
     @Published var profile: FirmwareProfile = .untested
@@ -234,6 +238,7 @@ final class AppModel: ObservableObject {
         switch code {
         case "0WDA": target = .untested
         case "4LDA", "4LDB": target = .mz3_30
+        case "36DC": target = .fz330
         case "2PDE": target = .mzmix25
         case "1RDA", "1RDF": target = .mmax2
         case "0KDK": target = .f2z110
@@ -549,6 +554,96 @@ final class AppModel: ObservableObject {
         }
     }
 
+    // MARK: - 油门爆闪
+
+    func readThrottle() {
+        guard authenticated, !throttleBusy else { return }
+        throttleBusy = true
+        Task {
+            defer { throttleBusy = false }
+            do {
+                throttle = try await client.readThrottleFlash()
+                throttleLoaded = true
+                appendLog("[F2] 读取油门设置：阈值 \(throttle.thresholdPercent)% · 来源 \(throttle.source) · 启用 \(throttle.enabled)")
+            } catch {
+                throttleLoaded = false
+                status = error.localizedDescription
+                appendLog("[F2] 读取失败：\(error.localizedDescription)")
+            }
+        }
+    }
+
+    func writeThrottle() {
+        guard authenticated, !throttleBusy else { return }
+        do { _ = try throttle.validated() } catch {
+            alert = AlertState(title: "参数无效", message: error.localizedDescription)
+            return
+        }
+        throttleBusy = true
+        Task {
+            defer { throttleBusy = false }
+            do {
+                throttle = try await client.writeThrottleFlash(throttle)
+                throttleLoaded = true
+                status = "油门爆闪设置已写入"
+                appendLog("[F2] 写入成功：\(throttle.enabled ? "启用" : "停用") · 阈值 \(throttle.thresholdPercent)%")
+            } catch {
+                status = error.localizedDescription
+                appendLog("[F2] 写入失败：\(error.localizedDescription)")
+                alert = AlertState(title: "写入失败", message: error.localizedDescription)
+            }
+        }
+    }
+
+    func resetThrottle() {
+        guard authenticated, !throttleBusy else { return }
+        throttleBusy = true
+        Task {
+            defer { throttleBusy = false }
+            do {
+                throttle = try await client.resetThrottleFlash()
+                throttleLoaded = true
+                status = "油门设置已恢复默认"
+                appendLog("[F2] 已恢复默认设置")
+            } catch {
+                status = error.localizedDescription
+            }
+        }
+    }
+
+    func readThrottleInputs() {
+        guard authenticated, !throttleBusy else { return }
+        throttleBusy = true
+        Task {
+            defer { throttleBusy = false }
+            do {
+                let inputs = try await client.readThrottleInputs()
+                throttleInputs = inputs
+                appendLog("[F3] 原始值 A=\(inputs.mcuHandle) B=\(inputs.localHandleAD) C=\(inputs.vcuCanHandleAD) 5V=\(inputs.vcu5vAD) mask=\(inputs.validMask)")
+            } catch {
+                status = error.localizedDescription
+                appendLog("[F3] 读取失败：\(error.localizedDescription)")
+            }
+        }
+    }
+
+    func calibrateThrottle(_ full: Bool) {
+        guard let inputs = throttleInputs else { return }
+        let raw = inputs.value(for: throttle.source)
+        if full { throttle.fullThrottleRaw = raw } else { throttle.releasedRaw = raw }
+        throttle.enabled = false
+        appendLog("[F2] 记录\(full ? "全油门" : "松开")点：\(raw)")
+    }
+
+    func setThrottleColor(_ color: Color) {
+        let ui = UIColor(color)
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        ui.getRed(&r, green: &g, blue: &b, alpha: &a)
+        throttle.red = Int((r * 255).rounded())
+        throttle.green = Int((g * 255).rounded())
+        throttle.blue = Int((b * 255).rounded())
+    }
+
     // MARK: - 日志
 
     func appendLog(_ text: String) {
@@ -571,6 +666,7 @@ enum WriteKind {
     case disVoltageStock
     case disVoltageUnlock
     case disRescue
+    case lightingFirmware
     case tftStock
     case customDIS
     case customTFT
@@ -582,6 +678,7 @@ enum WriteKind {
         case .disVoltageStock: return "DIS 原厂 + 时间电压"
         case .disVoltageUnlock: return "DIS 显示解锁 + 时间电压"
         case .disRescue: return "DIS F2Z 救砖"
+        case .lightingFirmware: return "灯效固件 v6"
         case .tftStock: return "TFT 原厂"
         case .customDIS: return "自定义 DIS 固件"
         case .customTFT: return "自定义 TFT 固件"
@@ -611,6 +708,12 @@ enum WriteKind {
             let asset = FirmwareCatalog.voltage(for: profile, stock: stock)
             return Description(title: asset?.label ?? "时间电压固件",
                                message: "\(asset?.fileName ?? "")\n\nV1 使用原电压源 0xB1；V2 使用与保护板一致的 0x33。")
+        case .lightingFirmware:
+            let asset = FirmwareCatalog.lightingFirmware
+            return Description(
+                title: asset.label,
+                message: "\(asset.fileName)\nsize \(asset.size)\n\n仅适用于 MZMIX2024 的 DIS v601。写入后 DIS 才支持 F2/F3 的灯光设置命令。"
+            )
         case .disRescue:
             let asset = FirmwareCatalog.rescue(for: profile) ?? FirmwareCatalog.f2zRescue
             return Description(
@@ -644,6 +747,8 @@ enum WriteKind {
                 throw BLEError.message("当前型号没有时间电压固件")
             }
             return try FirmwareCatalog.load(asset)
+        case .lightingFirmware:
+            return try FirmwareCatalog.load(FirmwareCatalog.lightingFirmware)
         case .disRescue:
             guard let asset = FirmwareCatalog.rescue(for: profile) else {
                 throw BLEError.message("当前型号没有救砖固件")

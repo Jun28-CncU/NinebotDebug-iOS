@@ -428,6 +428,57 @@ final class VehicleBLEClient: NSObject {
         }
     }
 
+    // MARK: - 油门爆闪（F2 / F3）
+
+    func readThrottleFlash() async throws -> ThrottleLighting.Settings {
+        let reply = try await performRequest(
+            initial: false,
+            timeout: 5,
+            predicate: { ThrottleLighting.isSettingsReply($0) },
+            teardownOnTimeout: false
+        ) {
+            try self.sendEncryptedRequest(ThrottleLighting.readSettingsRequest())
+        }
+        return try ThrottleLighting.settings(from: reply)
+    }
+
+    func writeThrottleFlash(_ settings: ThrottleLighting.Settings) async throws -> ThrottleLighting.Settings {
+        let checked = try settings.validated()
+        let reply = try await performRequest(
+            initial: false,
+            timeout: 5,
+            predicate: { ThrottleLighting.isSettingsReply($0) },
+            teardownOnTimeout: false
+        ) {
+            try self.sendEncryptedRequest(ThrottleLighting.setRequest(checked))
+        }
+        return try ThrottleLighting.settings(from: reply)
+    }
+
+    func resetThrottleFlash() async throws -> ThrottleLighting.Settings {
+        let reply = try await performRequest(
+            initial: false,
+            timeout: 5,
+            predicate: { ThrottleLighting.isSettingsReply($0) },
+            teardownOnTimeout: false
+        ) {
+            try self.sendEncryptedRequest(ThrottleLighting.resetSettingsRequest())
+        }
+        return try ThrottleLighting.settings(from: reply)
+    }
+
+    func readThrottleInputs() async throws -> ThrottleLighting.Inputs {
+        let reply = try await performRequest(
+            initial: false,
+            timeout: 5,
+            predicate: { ThrottleLighting.isInputsReply($0) },
+            teardownOnTimeout: false
+        ) {
+            try self.sendEncryptedRequest(ThrottleLighting.readInputsRequest())
+        }
+        return try ThrottleLighting.inputs(from: reply)
+    }
+
     // MARK: - OTA
 
     func writeDIS(
