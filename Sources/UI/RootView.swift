@@ -31,6 +31,7 @@ struct RootView: View {
                 }
                 .scrollIndicators(.hidden)
             }
+            .background(ConsoleBackground().ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
             .alert(item: $model.alert) { state in
                 Alert(title: Text(state.title), message: Text(state.message), dismissButton: .default(Text("好")))
