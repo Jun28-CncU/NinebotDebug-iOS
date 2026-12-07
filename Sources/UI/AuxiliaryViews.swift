@@ -1,22 +1,44 @@
 import SwiftUI
 import UIKit
 
+private struct ConsoleListBackground: ViewModifier {
+    func body(content: Content) -> some View {
+        ZStack {
+            ConsoleBackground()
+            content
+                .scrollContentBackground(.hidden)
+                .listStyle(.plain)
+        }
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(.hidden, for: .navigationBar)
+        .preferredColorScheme(.dark)
+    }
+}
+
+private extension View {
+    func consoleList() -> some View { modifier(ConsoleListBackground()) }
+}
+
 struct LogView: View {
     @ObservedObject var model: AppModel
 
     var body: some View {
         List {
             if model.logLines.isEmpty {
-                Text("还没有日志").foregroundStyle(.secondary)
+                Text("还没有日志")
+                    .foregroundStyle(.white.opacity(0.6))
+                    .listRowBackground(Color.clear)
             }
             ForEach(model.logLines.indices, id: \.self) { index in
                 Text(model.logLines[index])
                     .font(.caption2.monospaced())
+                    .foregroundStyle(.white.opacity(0.85))
                     .textSelection(.enabled)
+                    .listRowBackground(Color.white.opacity(0.07))
             }
         }
+        .consoleList()
         .navigationTitle("运行日志")
-        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
@@ -57,35 +79,40 @@ struct FirmwareHashView: View {
             Section {
                 Text(FirmwareCatalog.stock(for: model.profile).fileName)
                     .font(.caption2.monospaced())
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.white.opacity(0.6))
+                    .listRowBackground(Color.white.opacity(0.07))
             } header: {
-                Text("基线")
+                Text("基线").foregroundStyle(.white.opacity(0.5))
             }
 
             Section {
                 ForEach(assets, id: \.fileName) { asset in
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(asset.label).font(.subheadline.weight(.semibold))
+                        Text(asset.label).font(.subheadline.weight(.semibold)).foregroundStyle(.white)
                         Text(asset.fileName)
                             .font(.caption2.monospaced())
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.white.opacity(0.55))
                         Text("\(asset.size) B · \(asset.sha256)")
                             .font(.caption2.monospaced())
-                            .foregroundStyle(.tertiary)
+                            .foregroundStyle(.white.opacity(0.4))
                         Text(model.checks[asset.fileName] ?? "待校验")
                             .font(.caption2.weight(.semibold))
-                            .foregroundStyle(model.checks[asset.fileName] == "OK" ? .green : .orange)
+                            .foregroundStyle(model.checks[asset.fileName] == "OK"
+                                             ? Color(red: 0.45, green: 0.95, blue: 0.6)
+                                             : Color.orange)
                     }
                     .padding(.vertical, 2)
+                    .listRowBackground(Color.white.opacity(0.07))
                 }
             } header: {
-                Text("固件")
+                Text("固件").foregroundStyle(.white.opacity(0.5))
             } footer: {
                 Text("上面是上游 .bin 的 SHA-256；App 内保存解密后的明文，写入前重新加密并比对这里的值。")
+                    .foregroundStyle(.white.opacity(0.45))
             }
         }
+        .consoleList()
         .navigationTitle("固件哈希")
-        .navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -99,21 +126,26 @@ struct FirmwareDiffView: View {
             Section {
                 Text("基线：\(FirmwareCatalog.stock(for: model.profile).fileName)")
                     .font(.caption2.monospaced())
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.white.opacity(0.6))
+                    .listRowBackground(Color.white.opacity(0.07))
             }
 
             if loading {
                 HStack(spacing: 10) {
-                    ProgressView()
-                    Text("逐字节对比中…").font(.footnote).foregroundStyle(.secondary)
+                    ProgressView().tint(.white)
+                    Text("逐字节对比中…")
+                        .font(.footnote)
+                        .foregroundStyle(.white.opacity(0.6))
                 }
+                .listRowBackground(Color.clear)
             } else {
                 ForEach(comparisons) { item in
                     DisclosureGroup {
                         if item.samples.isEmpty {
                             Text(item.failed ? "无法对比" : "无差异样本")
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.white.opacity(0.55))
+                                .listRowBackground(Color.clear)
                         } else {
                             ForEach(item.samples) { sample in
                                 VStack(alignment: .leading, spacing: 3) {
@@ -122,32 +154,34 @@ struct FirmwareDiffView: View {
                                         .foregroundStyle(.orange)
                                     Text("基线  \(sample.baseHex)")
                                         .font(.caption2.monospaced())
-                                        .foregroundStyle(.secondary)
+                                        .foregroundStyle(.white.opacity(0.55))
                                     Text("变体  \(sample.variantHex)")
                                         .font(.caption2.monospaced())
-                                        .foregroundStyle(.green)
+                                        .foregroundStyle(Color(red: 0.45, green: 0.95, blue: 0.6))
                                 }
                                 .padding(.vertical, 2)
+                                .listRowBackground(Color.white.opacity(0.05))
                             }
                         }
                     } label: {
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(item.title).font(.subheadline.weight(.semibold))
+                            Text(item.title).font(.subheadline.weight(.semibold)).foregroundStyle(.white)
                             Text(item.variantName)
                                 .font(.caption2.monospaced())
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(.white.opacity(0.55))
                             Text(item.summary)
                                 .font(.caption2.monospaced())
-                                .foregroundStyle(item.failed ? .red : .green)
+                                .foregroundStyle(item.failed ? .red : Color(red: 0.45, green: 0.95, blue: 0.6))
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                         .padding(.vertical, 2)
                     }
+                    .listRowBackground(Color.white.opacity(0.07))
                 }
             }
         }
+        .consoleList()
         .navigationTitle("固件对比")
-        .navigationBarTitleDisplayMode(.inline)
         .task {
             let profile = model.profile
             let result = await Task.detached(priority: .userInitiated) {
@@ -174,40 +208,39 @@ struct SavedKeysView: View {
             if model.savedKeys.isEmpty {
                 Text("还没有保存的密钥。配对成功后会自动记录在这里。")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.white.opacity(0.55))
+                    .listRowBackground(Color.clear)
             }
             ForEach(model.savedKeys) { key in
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 6) {
                         Text(key.name.isEmpty ? "未知车型" : key.name)
                             .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.white)
                         if key.legacy {
-                            Text("旧格式")
-                                .font(.caption2)
-                                .foregroundStyle(.orange)
+                            Text("旧格式").font(.caption2).foregroundStyle(.orange)
                         }
                         Spacer()
                     }
                     Text(key.serial.isEmpty ? key.id.uuidString : key.serial)
                         .font(.caption2.monospaced())
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.white.opacity(0.55))
                     if let saved = key.savedAt {
                         let used = key.lastUsedAt.map { " · 最近使用 \(Self.formatter.string(from: $0))" } ?? ""
                         Text("保存于 \(Self.formatter.string(from: saved))\(used)")
                             .font(.caption2)
-                            .foregroundStyle(.tertiary)
+                            .foregroundStyle(.white.opacity(0.4))
                     }
                 }
                 .padding(.vertical, 2)
+                .listRowBackground(Color.white.opacity(0.07))
             }
             .onDelete { indexSet in
-                for index in indexSet {
-                    model.deleteSavedKey(model.savedKeys[index])
-                }
+                for index in indexSet { model.deleteSavedKey(model.savedKeys[index]) }
             }
         }
+        .consoleList()
         .navigationTitle("已保存密钥")
-        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button("清空", role: .destructive) { confirmClear = true }

@@ -184,10 +184,6 @@ struct RootView: View {
                 ConsoleHeader(title: "连接与认证", chip: "ENCRYPTION2")
 
                 if !model.connected {
-                    ConsoleButton(title: "连接车辆", style: .primary) { model.showScanner() }
-                    ConsoleButton(title: "临时配对认证", style: .disabled) {}
-                    ConsoleButton(title: "断开连接", style: .disabled) {}
-
                     Text("仪表通电后，在系统选择器里选择广播名为车辆 SN 的设备。配对需在车辆按键上确认。")
                         .font(.system(size: 11))
                         .foregroundStyle(.white.opacity(0.55))
