@@ -160,6 +160,15 @@ struct RootView: View {
                         subtitle: model.scanning ? nil : "扫描 12 秒，选择广播名为 SN 的设备",
                         style: model.scanning ? .disabled : .primary
                     ) { model.startScan() }
+
+                    HStack(spacing: 18) {
+                        Button("设备列表") { model.showScanner() }
+                        Button("重新扫描") { model.startScan() }
+                            .disabled(model.scanning)
+                        Spacer()
+                    }
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.75))
                 }
             }
         }
