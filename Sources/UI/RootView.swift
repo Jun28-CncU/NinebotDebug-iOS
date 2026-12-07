@@ -27,7 +27,7 @@ struct RootView: View {
                 logSection
                 aboutSection
             }
-            .navigationTitle("九号调试")
+            .navigationTitle("仪表调试")
             .alert(item: $model.alert) { state in
                 Alert(title: Text(state.title), message: Text(state.message), dismissButton: .default(Text("好")))
             }

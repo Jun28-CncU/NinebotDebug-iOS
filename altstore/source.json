@@ -1,7 +1,7 @@
 {
-  "name": "NinebotDebug iOS",
+  "name": "仪表调试 iOS",
   "identifier": "com.reawork.tftpatcher.source",
-  "subtitle": "九号仪表 BLE 调试 / 固件写入（iOS 移植）",
+  "subtitle": "九号仪表 BLE 调试 / 固件写入",
   "description": "NinebotDebug 的 iOS 原生移植：Encryption2 认证、DIS/TFT IAP 写入与回滚。需要自签名安装。",
   "iconURL": "https://raw.githubusercontent.com/Jun28-CncU/NinebotDebug-iOS/main/altstore/icon.png",
   "headerURL": "",
@@ -12,7 +12,7 @@
   ],
   "apps": [
     {
-      "name": "九号调试",
+      "name": "仪表调试",
       "bundleIdentifier": "com.reawork.tftpatcher",
       "developerName": "NinebotDebug contributors",
       "subtitle": "仪表调试与固件写入",
