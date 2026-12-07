@@ -1,5 +1,5 @@
 {
-  "name": "Ninebot调试 iOS",
+  "name": "No.9调试 iOS",
   "identifier": "com.reawork.tftpatcher.source",
   "subtitle": "九号仪表 BLE 调试 / 固件写入",
   "description": "NinebotDebug 的 iOS 原生移植：Encryption2 认证、DIS/TFT IAP 写入与回滚。需要自签名安装。",
@@ -12,7 +12,7 @@
   ],
   "apps": [
     {
-      "name": "Ninebot调试",
+      "name": "No.9调试",
       "bundleIdentifier": "com.reawork.tftpatcher",
       "developerName": "NinebotDebug contributors",
       "subtitle": "仪表调试与固件写入",

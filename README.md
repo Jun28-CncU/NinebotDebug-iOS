@@ -1,4 +1,4 @@
-# Ninebot调试 for iOS（NinebotDebug 的 iOS 原生移植，基于上游 2.7.9）
+# No.9调试 for iOS（NinebotDebug 的 iOS 原生移植，基于上游 2.7.9）
 
 上游 Android 项目 [EVWD1337/NinebotDebug](https://github.com/EVWD1337/NinebotDebug) 的 iOS 重写版：
 SwiftUI 界面 + CoreBluetooth，协议层（Encryption2 / TEA / IAP）与 Java 版逐函数对应。
