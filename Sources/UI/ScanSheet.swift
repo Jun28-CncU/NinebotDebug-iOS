@@ -10,12 +10,10 @@ struct ScanSheet: View {
             ZStack {
                 ConsoleBackground()
                 List {
-                    Section {
-                        Toggle("显示未命名的 BLE 设备", isOn: $showUnnamed)
-                            .tint(.white)
-                            .foregroundStyle(.white)
-                            .listRowBackground(Color.white.opacity(0.07))
-                    }
+                    Toggle("显示未命名的 BLE 设备", isOn: $showUnnamed)
+                        .tint(.white)
+                        .foregroundStyle(.white)
+                        .glassRow()
 
                     if model.scanning {
                         HStack(spacing: 10) {
@@ -24,7 +22,7 @@ struct ScanSheet: View {
                                 .font(.footnote)
                                 .foregroundStyle(.white.opacity(0.6))
                         }
-                        .listRowBackground(Color.clear)
+                        .glassRow()
                     }
 
                     ForEach(displayHits) { hit in
@@ -34,14 +32,14 @@ struct ScanSheet: View {
                         } label: {
                             row(hit)
                         }
-                        .listRowBackground(Color.white.opacity(0.07))
+                        .glassRow()
                     }
 
                     if displayHits.isEmpty && !model.scanning {
                         Text("没有发现车辆。缩短距离后重试；NBNavi 导航通道会被忽略。")
                             .font(.footnote)
                             .foregroundStyle(.white.opacity(0.55))
-                            .listRowBackground(Color.clear)
+                            .glassRow()
                     }
                 }
                 .scrollContentBackground(.hidden)

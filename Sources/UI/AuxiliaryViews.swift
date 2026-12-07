@@ -5,6 +5,7 @@ private struct ConsoleListBackground: ViewModifier {
     func body(content: Content) -> some View {
         ZStack {
             ConsoleBackground()
+            Color.black.opacity(0.18)
             content
                 .scrollContentBackground(.hidden)
                 .listStyle(.plain)
@@ -27,14 +28,14 @@ struct LogView: View {
             if model.logLines.isEmpty {
                 Text("还没有日志")
                     .foregroundStyle(.white.opacity(0.6))
-                    .listRowBackground(Color.clear)
+                    .glassRow()
             }
             ForEach(model.logLines.indices, id: \.self) { index in
                 Text(model.logLines[index])
                     .font(.caption2.monospaced())
                     .foregroundStyle(.white.opacity(0.85))
                     .textSelection(.enabled)
-                    .listRowBackground(Color.white.opacity(0.07))
+                    .glassRow()
             }
         }
         .consoleList()
@@ -76,40 +77,42 @@ struct FirmwareHashView: View {
 
     var body: some View {
         List {
-            Section {
-                Text(FirmwareCatalog.stock(for: model.profile).fileName)
-                    .font(.caption2.monospaced())
-                    .foregroundStyle(.white.opacity(0.6))
-                    .listRowBackground(Color.white.opacity(0.07))
-            } header: {
-                Text("基线").foregroundStyle(.white.opacity(0.5))
+            Text("基线").glassSectionHeader()
+            Text(FirmwareCatalog.stock(for: model.profile).fileName)
+                .font(.caption2.monospaced())
+                .foregroundStyle(.white.opacity(0.8))
+                .glassRow()
+
+            Text("固件").glassSectionHeader()
+            ForEach(assets, id: \.fileName) { asset in
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(asset.label)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.white)
+                    Text(asset.fileName)
+                        .font(.caption2.monospaced())
+                        .foregroundStyle(.white.opacity(0.55))
+                    Text("\(asset.size) B")
+                        .font(.caption2.monospaced())
+                        .foregroundStyle(.white.opacity(0.4))
+                    Text(asset.sha256)
+                        .font(.caption2.monospaced())
+                        .foregroundStyle(.white.opacity(0.4))
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(model.checks[asset.fileName] ?? "待校验")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(model.checks[asset.fileName] == "OK"
+                                         ? Color(red: 0.45, green: 0.95, blue: 0.6)
+                                         : Color.orange)
+                }
+                .glassRow()
             }
 
-            Section {
-                ForEach(assets, id: \.fileName) { asset in
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(asset.label).font(.subheadline.weight(.semibold)).foregroundStyle(.white)
-                        Text(asset.fileName)
-                            .font(.caption2.monospaced())
-                            .foregroundStyle(.white.opacity(0.55))
-                        Text("\(asset.size) B · \(asset.sha256)")
-                            .font(.caption2.monospaced())
-                            .foregroundStyle(.white.opacity(0.4))
-                        Text(model.checks[asset.fileName] ?? "待校验")
-                            .font(.caption2.weight(.semibold))
-                            .foregroundStyle(model.checks[asset.fileName] == "OK"
-                                             ? Color(red: 0.45, green: 0.95, blue: 0.6)
-                                             : Color.orange)
-                    }
-                    .padding(.vertical, 2)
-                    .listRowBackground(Color.white.opacity(0.07))
-                }
-            } header: {
-                Text("固件").foregroundStyle(.white.opacity(0.5))
-            } footer: {
-                Text("上面是上游 .bin 的 SHA-256；App 内保存解密后的明文，写入前重新加密并比对这里的值。")
-                    .foregroundStyle(.white.opacity(0.45))
-            }
+            Text("说明").glassSectionHeader()
+            Text("上面是上游 .bin 的 SHA-256；App 内保存解密后的明文，写入前重新加密并比对这里的值。")
+                .font(.caption2)
+                .foregroundStyle(.white.opacity(0.6))
+                .glassRow()
         }
         .consoleList()
         .navigationTitle("固件哈希")
@@ -123,12 +126,11 @@ struct FirmwareDiffView: View {
 
     var body: some View {
         List {
-            Section {
-                Text("基线：\(FirmwareCatalog.stock(for: model.profile).fileName)")
-                    .font(.caption2.monospaced())
-                    .foregroundStyle(.white.opacity(0.6))
-                    .listRowBackground(Color.white.opacity(0.07))
-            }
+            Text("基线").glassSectionHeader()
+            Text(FirmwareCatalog.stock(for: model.profile).fileName)
+                .font(.caption2.monospaced())
+                .foregroundStyle(.white.opacity(0.8))
+                .glassRow()
 
             if loading {
                 HStack(spacing: 10) {
@@ -137,32 +139,32 @@ struct FirmwareDiffView: View {
                         .font(.footnote)
                         .foregroundStyle(.white.opacity(0.6))
                 }
-                .listRowBackground(Color.clear)
+                .glassRow()
             } else {
                 ForEach(comparisons) { item in
                     DisclosureGroup {
-                        if item.samples.isEmpty {
-                            Text(item.failed ? "无法对比" : "无差异样本")
-                                .font(.caption)
-                                .foregroundStyle(.white.opacity(0.55))
-                                .listRowBackground(Color.clear)
-                        } else {
-                            ForEach(item.samples) { sample in
-                                VStack(alignment: .leading, spacing: 3) {
-                                    Text(String(format: "偏移 0x%05X", sample.offset))
-                                        .font(.caption2.monospaced())
-                                        .foregroundStyle(.orange)
-                                    Text("基线  \(sample.baseHex)")
-                                        .font(.caption2.monospaced())
-                                        .foregroundStyle(.white.opacity(0.55))
-                                    Text("变体  \(sample.variantHex)")
-                                        .font(.caption2.monospaced())
-                                        .foregroundStyle(Color(red: 0.45, green: 0.95, blue: 0.6))
+                        VStack(alignment: .leading, spacing: 8) {
+                            if item.samples.isEmpty {
+                                Text(item.failed ? "无法对比" : "无差异样本")
+                                    .font(.caption)
+                                    .foregroundStyle(.white.opacity(0.55))
+                            } else {
+                                ForEach(item.samples) { sample in
+                                    VStack(alignment: .leading, spacing: 3) {
+                                        Text(String(format: "偏移 0x%05X", sample.offset))
+                                            .font(.caption2.monospaced())
+                                            .foregroundStyle(.orange)
+                                        Text("基线  \(sample.baseHex)")
+                                            .font(.caption2.monospaced())
+                                            .foregroundStyle(.white.opacity(0.55))
+                                        Text("变体  \(sample.variantHex)")
+                                            .font(.caption2.monospaced())
+                                            .foregroundStyle(Color(red: 0.45, green: 0.95, blue: 0.6))
+                                    }
                                 }
-                                .padding(.vertical, 2)
-                                .listRowBackground(Color.white.opacity(0.05))
                             }
                         }
+                        .padding(.top, 4)
                     } label: {
                         VStack(alignment: .leading, spacing: 3) {
                             Text(item.title).font(.subheadline.weight(.semibold)).foregroundStyle(.white)
@@ -174,9 +176,9 @@ struct FirmwareDiffView: View {
                                 .foregroundStyle(item.failed ? .red : Color(red: 0.45, green: 0.95, blue: 0.6))
                                 .fixedSize(horizontal: false, vertical: true)
                         }
-                        .padding(.vertical, 2)
                     }
-                    .listRowBackground(Color.white.opacity(0.07))
+                    .tint(.white)
+                    .glassRow()
                 }
             }
         }
@@ -208,8 +210,8 @@ struct SavedKeysView: View {
             if model.savedKeys.isEmpty {
                 Text("还没有保存的密钥。配对成功后会自动记录在这里。")
                     .font(.footnote)
-                    .foregroundStyle(.white.opacity(0.55))
-                    .listRowBackground(Color.clear)
+                    .foregroundStyle(.white.opacity(0.6))
+                    .glassRow()
             }
             ForEach(model.savedKeys) { key in
                 VStack(alignment: .leading, spacing: 4) {
@@ -232,8 +234,7 @@ struct SavedKeysView: View {
                             .foregroundStyle(.white.opacity(0.4))
                     }
                 }
-                .padding(.vertical, 2)
-                .listRowBackground(Color.white.opacity(0.07))
+                .glassRow()
             }
             .onDelete { indexSet in
                 for index in indexSet { model.deleteSavedKey(model.savedKeys[index]) }

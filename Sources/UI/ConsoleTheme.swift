@@ -196,3 +196,38 @@ struct ConsoleDivider: View {
         Rectangle().fill(Color.white.opacity(0.16)).frame(height: 1)
     }
 }
+
+extension View {
+    /// 二级页面里的玻璃行：无分割线、白 10% 底、圆角 16
+    func glassRow() -> some View {
+        self
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .fill(Color.white.opacity(0.10))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .stroke(Color.white.opacity(0.14), lineWidth: 1)
+            )
+            .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+    }
+
+    func glassSectionHeader() -> some View {
+        self
+            .font(.system(size: 11, weight: .semibold, design: .monospaced))
+            .tracking(1.2)
+            .foregroundStyle(.white.opacity(0.55))
+            .padding(.horizontal, 20)
+            .padding(.top, 14)
+            .padding(.bottom, 2)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .listRowInsets(EdgeInsets())
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+    }
+}
