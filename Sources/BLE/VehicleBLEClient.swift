@@ -479,6 +479,99 @@ final class VehicleBLEClient: NSObject {
         return try ThrottleLighting.inputs(from: reply)
     }
 
+    // MARK: - 灯效与功率（F0/F1/F4/F5）
+
+    func readLighting() async throws -> LightingProtocol.Settings {
+        let reply = try await performRequest(initial: false, timeout: 5,
+                                             predicate: { LightingProtocol.isReply($0) },
+                                             teardownOnTimeout: false) {
+            try self.sendEncryptedRequest(LightingProtocol.readRequest())
+        }
+        return try LightingProtocol.settings(from: reply)
+    }
+
+    func writeLighting(_ settings: LightingProtocol.Settings) async throws -> LightingProtocol.Settings {
+        let reply = try await performRequest(initial: false, timeout: 5,
+                                             predicate: { LightingProtocol.isReply($0) },
+                                             teardownOnTimeout: false) {
+            try self.sendEncryptedRequest(LightingProtocol.setRequest(settings))
+        }
+        return try LightingProtocol.settings(from: reply)
+    }
+
+    func resetLighting() async throws -> LightingProtocol.Settings {
+        let reply = try await performRequest(initial: false, timeout: 5,
+                                             predicate: { LightingProtocol.isReply($0) },
+                                             teardownOnTimeout: false) {
+            try self.sendEncryptedRequest(LightingProtocol.resetRequest())
+        }
+        return try LightingProtocol.settings(from: reply)
+    }
+
+    func readPBreathe() async throws -> (Int, Int, Int) {
+        let reply = try await performRequest(initial: false, timeout: 5,
+                                             predicate: { PBreathe.isReply($0) },
+                                             teardownOnTimeout: false) {
+            try self.sendEncryptedRequest(PBreathe.readRequest())
+        }
+        return try PBreathe.color(from: reply)
+    }
+
+    func writePBreathe(red: Int, green: Int, blue: Int) async throws -> (Int, Int, Int) {
+        let reply = try await performRequest(initial: false, timeout: 5,
+                                             predicate: { PBreathe.isReply($0) },
+                                             teardownOnTimeout: false) {
+            try self.sendEncryptedRequest(PBreathe.setRequest(red: red, green: green, blue: blue))
+        }
+        return try PBreathe.color(from: reply)
+    }
+
+    func resetPBreathe() async throws -> (Int, Int, Int) {
+        let reply = try await performRequest(initial: false, timeout: 5,
+                                             predicate: { PBreathe.isReply($0) },
+                                             teardownOnTimeout: false) {
+            try self.sendEncryptedRequest(PBreathe.resetRequest())
+        }
+        return try PBreathe.color(from: reply)
+    }
+
+    func readPowerDiagnostic() async throws -> PowerDiagnostic.Sample {
+        let reply = try await performRequest(initial: false, timeout: 5,
+                                             predicate: { PowerDiagnostic.isReply($0) },
+                                             teardownOnTimeout: false) {
+            try self.sendEncryptedRequest(PowerDiagnostic.readRequest())
+        }
+        return try PowerDiagnostic.sample(from: reply)
+    }
+
+    func readPowerPeak() async throws -> PowerPeak.Snapshot {
+        let reply = try await performRequest(initial: false, timeout: 5,
+                                             predicate: { PowerPeak.isReply($0) },
+                                             teardownOnTimeout: false) {
+            try self.sendEncryptedRequest(PowerPeak.readRequest())
+        }
+        return try PowerPeak.snapshot(from: reply)
+    }
+
+    func writePowerPeak(_ settings: PowerPeak.Settings) async throws -> PowerPeak.Snapshot {
+        let request = try PowerPeak.setRequest(settings)
+        let reply = try await performRequest(initial: false, timeout: 5,
+                                             predicate: { PowerPeak.isReply($0) },
+                                             teardownOnTimeout: false) {
+            try self.sendEncryptedRequest(request)
+        }
+        return try PowerPeak.snapshot(from: reply)
+    }
+
+    func clearPowerPeak() async throws -> PowerPeak.Snapshot {
+        let reply = try await performRequest(initial: false, timeout: 5,
+                                             predicate: { PowerPeak.isReply($0) },
+                                             teardownOnTimeout: false) {
+            try self.sendEncryptedRequest(PowerPeak.clearPeakRequest())
+        }
+        return try PowerPeak.snapshot(from: reply)
+    }
+
     // MARK: - OTA
 
     func writeDIS(

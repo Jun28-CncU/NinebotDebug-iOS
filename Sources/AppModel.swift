@@ -71,6 +71,11 @@ final class AppModel: ObservableObject {
     @Published var throttleInputs: ThrottleLighting.Inputs?
     @Published var throttleLoaded = false
     @Published var throttleBusy = false
+    @Published var lighting: LightingProtocol.Settings = .defaults
+    @Published var pBreathe = (r: 255, g: 105, b: 180)
+    @Published var powerSample: PowerDiagnostic.Sample?
+    @Published var powerPeak: PowerPeak.Snapshot?
+    @Published var extraBusy = false
     @Published var lastDeviceID: UUID?
     @Published var lastDeviceName = ""
     @Published var profile: FirmwareProfile = .untested
@@ -642,6 +647,125 @@ final class AppModel: ObservableObject {
         throttle.red = Int((r * 255).rounded())
         throttle.green = Int((g * 255).rounded())
         throttle.blue = Int((b * 255).rounded())
+    }
+
+    // MARK: - 灯效 / 功率
+
+    func readLighting() {
+        runExtra("读取灯效") { self.lighting = try await self.client.readLighting() }
+    }
+
+    func writeLighting() {
+        runExtra("写入灯效") { self.lighting = try await self.client.writeLighting(self.lighting) }
+    }
+
+    func resetLighting() {
+        runExtra("恢复默认灯效") { self.lighting = try await self.client.resetLighting() }
+    }
+
+    func setLightingMode(zone: Int, mode: Int) {
+        var state = lighting.state(zone)
+        state.mode = mode
+        lighting = lighting.with(state)
+    }
+
+    func setLightingColor(zone: Int, color: Color) {
+        var state = lighting.state(zone)
+        state.red = channel(color, 0); state.green = channel(color, 1); state.blue = channel(color, 2)
+        lighting = lighting.with(state)
+    }
+
+    func setPBreatheColor(_ color: Color) {
+        pBreathe = (channel(color, 0), channel(color, 1), channel(color, 2))
+    }
+
+    func readPBreathe() {
+        runExtra("读取 P 档呼吸灯") {
+            let c = try await self.client.readPBreathe()
+            self.pBreathe = (c.0, c.1, c.2)
+        }
+    }
+
+    func writePBreathe() {
+        runExtra("写入 P 档呼吸灯") {
+            let c = try await self.client.writePBreathe(red: self.pBreathe.r, green: self.pBreathe.g, blue: self.pBreathe.b)
+            self.pBreathe = (c.0, c.1, c.2)
+        }
+    }
+
+    func resetPBreathe() {
+        runExtra("恢复默认 P 档呼吸灯") {
+            let c = try await self.client.resetPBreathe()
+            self.pBreathe = (c.0, c.1, c.2)
+        }
+    }
+
+    func readPowerDiagnostic() {
+        runExtra("读取功率") { self.powerSample = try await self.client.readPowerDiagnostic() }
+    }
+
+    func readPowerPeak() {
+        runExtra("读取功率峰值") { self.powerPeak = try await self.client.readPowerPeak() }
+    }
+
+    func writePowerPeak() {
+        runExtra("写入功率峰值设置") {
+            self.powerPeak = try await self.client.writePowerPeak(self.powerPeakSettings)
+        }
+    }
+
+    func clearPowerPeak() {
+        runExtra("清除功率峰值") { self.powerPeak = try await self.client.clearPowerPeak() }
+    }
+
+    var powerPeakSettings: PowerPeak.Settings {
+        powerPeak?.settings ?? .default
+    }
+
+    func setPowerPeakEnabled(_ value: Bool) {
+        var s = powerPeakSettings; s.enabled = value
+        powerPeak = PowerPeak.Snapshot(settings: s, flags: powerPeak?.flags ?? 0,
+                                       raw: powerPeak?.raw ?? 0, peak: powerPeak?.peak ?? 0,
+                                       percent: powerPeak?.percent ?? 0, tick: powerPeak?.tick ?? 0)
+    }
+
+    func setPowerPeakThreshold(_ value: Int) {
+        var s = powerPeakSettings; s.thresholdPercent = max(0, min(100, value))
+        powerPeak = PowerPeak.Snapshot(settings: s, flags: powerPeak?.flags ?? 0,
+                                       raw: powerPeak?.raw ?? 0, peak: powerPeak?.peak ?? 0,
+                                       percent: powerPeak?.percent ?? 0, tick: powerPeak?.tick ?? 0)
+    }
+
+    func setPowerPeakColor(_ color: Color) {
+        var s = powerPeakSettings
+        s.red = channel(color, 0); s.green = channel(color, 1); s.blue = channel(color, 2)
+        powerPeak = PowerPeak.Snapshot(settings: s, flags: powerPeak?.flags ?? 0,
+                                       raw: powerPeak?.raw ?? 0, peak: powerPeak?.peak ?? 0,
+                                       percent: powerPeak?.percent ?? 0, tick: powerPeak?.tick ?? 0)
+    }
+
+    private func channel(_ color: Color, _ index: Int) -> Int {
+        let ui = UIColor(color)
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        ui.getRed(&r, green: &g, blue: &b, alpha: &a)
+        let value = [r, g, b][max(0, min(2, index))]
+        return Int((value * 255).rounded())
+    }
+
+    private func runExtra(_ title: String, _ action: @escaping () async throws -> Void) {
+        guard authenticated, !extraBusy else { return }
+        extraBusy = true
+        Task {
+            defer { extraBusy = false }
+            do {
+                try await action()
+                status = "\(title)成功"
+                appendLog("[EXTRA] \(title)成功")
+            } catch {
+                status = "\(title)失败：\(error.localizedDescription)"
+                appendLog("[EXTRA] \(title)失败：\(error.localizedDescription)")
+            }
+        }
     }
 
     // MARK: - 日志

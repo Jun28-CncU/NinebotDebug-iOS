@@ -23,6 +23,7 @@ struct RootView: View {
                 }
                 if model.authenticated, model.profile == .mzmix2024 {
                     throttleLightSection
+                    extraSection
                 }
                 if model.busy || !model.stage.isEmpty {
                     progressSection
@@ -626,6 +627,103 @@ struct RootView: View {
         } footer: {
             Text("需要先刷「灯效固件 v6」。松开点与全油门点必须不同才能启用；写入后请断电重启仪表。")
         }
+    }
+
+    private var extraSection: some View {
+        Section {
+            DisclosureGroup("灯效（P 档 / 行车灯）") {
+                zoneEditor(zone: 0, title: "P 档灯")
+                zoneEditor(zone: 1, title: "行车灯")
+                HStack(spacing: 18) {
+                    Button("读取") { model.readLighting() }
+                    Button("写入") { model.writeLighting() }
+                    Button("默认") { model.resetLighting() }
+                    Spacer()
+                }
+                .buttonStyle(.borderless)
+            }
+
+            DisclosureGroup("P 档呼吸灯") {
+                ColorPicker("颜色", selection: Binding(
+                    get: { Color(red: Double(model.pBreathe.r)/255, green: Double(model.pBreathe.g)/255, blue: Double(model.pBreathe.b)/255) },
+                    set: { model.setPBreatheColor($0) }
+                ), supportsOpacity: false)
+                HStack(spacing: 18) {
+                    Button("读取") { model.readPBreathe() }
+                    Button("写入") { model.writePBreathe() }
+                    Button("默认") { model.resetPBreathe() }
+                    Spacer()
+                }
+                .buttonStyle(.borderless)
+            }
+
+            DisclosureGroup("功率诊断") {
+                Button("读取功率快照") { model.readPowerDiagnostic() }
+                if let sample = model.powerSample {
+                    Text("归一化 \(sample.hasNormalized ? "\(sample.normalized)" : "无效") · 原始 \(sample.hasRaw ? "\(sample.raw)" : "无效") · 除数 \(sample.hasDivisor ? "\(sample.divisor)" : "无效")")
+                        .font(.caption.monospaced())
+                        .foregroundStyle(.secondary)
+                }
+            }
+
+            DisclosureGroup("功率峰值灯") {
+                Toggle("启用", isOn: Binding(
+                    get: { model.powerPeakSettings.enabled },
+                    set: { model.setPowerPeakEnabled($0) }
+                ))
+                HStack {
+                    Text("阈值")
+                    Slider(value: Binding(
+                        get: { Double(model.powerPeakSettings.thresholdPercent) },
+                        set: { model.setPowerPeakThreshold(Int($0.rounded())) }
+                    ), in: 0...100, step: 1)
+                    Text("\(model.powerPeakSettings.thresholdPercent)%")
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                        .frame(width: 38, alignment: .trailing)
+                }
+                ColorPicker("颜色", selection: Binding(
+                    get: { model.powerPeakSettings.color },
+                    set: { model.setPowerPeakColor($0) }
+                ), supportsOpacity: false)
+                HStack(spacing: 18) {
+                    Button("读取") { model.readPowerPeak() }
+                    Button("写入") { model.writePowerPeak() }
+                    Button("清峰值") { model.clearPowerPeak() }
+                    Spacer()
+                }
+                .buttonStyle(.borderless)
+                if let peak = model.powerPeak {
+                    Text("原始 \(peak.hasRaw ? "\(peak.raw)" : "—") · 峰值 \(peak.hasPeak ? "\(peak.peak)" : "—") · \(peak.hasPercent ? "\(peak.percent)%" : "—")")
+                        .font(.caption.monospaced())
+                        .foregroundStyle(.secondary)
+                }
+            }
+        } header: {
+            Text("灯效与诊断")
+        } footer: {
+            Text("这些命令需要 DIS v601 灯效固件，未刷时车端不会应答。")
+        }
+    }
+
+    private func zoneEditor(zone: Int, title: String) -> some View {
+        let state = model.lighting.state(zone)
+        return VStack(alignment: .leading, spacing: 6) {
+            Picker(title, selection: Binding(
+                get: { state.mode },
+                set: { model.setLightingMode(zone: zone, mode: $0) }
+            )) {
+                Text("单色").tag(0)
+                Text("爆闪").tag(1)
+                Text("呼吸").tag(2)
+            }
+            .pickerStyle(.segmented)
+            ColorPicker("颜色", selection: Binding(
+                get: { state.color },
+                set: { model.setLightingColor(zone: zone, color: $0) }
+            ), supportsOpacity: false)
+        }
+        .padding(.vertical, 2)
     }
 
     // MARK: - 进度
