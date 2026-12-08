@@ -60,6 +60,7 @@ final class AppModel: ObservableObject {
     // 扫描
     @Published var hits: [ScanHit] = []
     @Published var scanning = false
+    @Published var nameOverride = ""
     @Published var showScanSheet = false
     @Published var showDisclaimer = false
 
@@ -194,15 +195,23 @@ final class AppModel: ObservableObject {
     func connect(_ hit: ScanHit) {
         showScanSheet = false
         connectedDeviceID = hit.id
+        let override = nameOverride.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        let target = override.isEmpty ? hit : ScanHit(
+            id: hit.id,
+            peripheral: hit.peripheral,
+            name: override,
+            rssi: hit.rssi,
+            manufacturerIds: hit.manufacturerIds
+        )
         lastDeviceID = hit.id
         lastDeviceName = hit.name
         UserDefaults.standard.set(hit.id.uuidString, forKey: "ninebot.lastDeviceID")
         UserDefaults.standard.set(hit.name, forKey: "ninebot.lastDeviceName")
-        deviceTitle = VehicleModelCatalog.displayName(hit.name) ?? (hit.name.isEmpty ? "Ninebot 车辆" : hit.name)
-        deviceMeta = "\(hit.name) · 正在连接"
+        deviceTitle = VehicleModelCatalog.displayName(target.name) ?? (target.name.isEmpty ? "Ninebot 车辆" : target.name)
+        deviceMeta = "\(target.name) · 正在连接"
         status = "正在连接…"
-        appendLog("[BLE] 连接 \(hit.name) (\(hit.shortIdentifier))")
-        client.connect(hit)
+        appendLog("[BLE] 连接 \(target.name) (\(target.shortIdentifier))")
+        client.connect(target)
     }
 
     func disconnect() {
