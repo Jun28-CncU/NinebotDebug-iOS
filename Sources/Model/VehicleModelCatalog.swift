@@ -18,7 +18,7 @@ enum VehicleModelCatalog {
         ("0KDK", "F2z110 MAX"),
         ("0MDA", "Cz90"),
         ("26DA", "Fz1 60"),
-        ("36DC", "Fz3 30"),
+        ("36DC", "FZ330"),
         ("36DB", "Fz3 110"),
         ("3QDB", "Fz5 110"),
         ("4LDA", "Mz3 30"),

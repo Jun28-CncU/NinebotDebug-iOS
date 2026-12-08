@@ -73,6 +73,7 @@ final class AppModel: ObservableObject {
     @Published var throttleLoaded = false
     @Published var throttleBusy = false
     @Published var lighting: LightingProtocol.Settings = LightingProtocol.defaults
+    @Published var lightingLoaded = false
     @Published var pBreathe = (r: 255, g: 105, b: 180)
     @Published var powerSample: PowerDiagnostic.Sample?
     @Published var powerPeak: PowerPeak.Snapshot?
@@ -643,6 +644,10 @@ final class AppModel: ObservableObject {
 
     func calibrateThrottle(_ full: Bool) {
         guard let inputs = throttleInputs else { return }
+        guard inputs.valid(for: throttle.source) else {
+            alert = AlertState(title: "这一路没有数据", message: "当前输入来源（\(throttle.source)）无效，先换一个来源并拧油门确认读数在变。")
+            return
+        }
         let raw = inputs.value(for: throttle.source)
         if full { throttle.fullThrottleRaw = raw } else { throttle.releasedRaw = raw }
         throttle.enabled = false
@@ -661,15 +666,25 @@ final class AppModel: ObservableObject {
     // MARK: - 灯效 / 功率
 
     func readLighting() {
-        runExtra("读取灯效") { self.lighting = try await self.client.readLighting() }
+        runExtra("读取灯效") {
+            self.lighting = try await self.client.readLighting()
+            self.lightingLoaded = true
+        }
     }
 
     func writeLighting() {
+        guard lightingLoaded else {
+            alert = AlertState(title: "请先读取灯效", message: "不先读一遍就写入，会把另一组灯效覆盖成默认值。")
+            return
+        }
         runExtra("写入灯效") { self.lighting = try await self.client.writeLighting(self.lighting) }
     }
 
     func resetLighting() {
-        runExtra("恢复默认灯效") { self.lighting = try await self.client.resetLighting() }
+        runExtra("恢复默认灯效") {
+            self.lighting = try await self.client.resetLighting()
+            self.lightingLoaded = true
+        }
     }
 
     func setLightingMode(zone: Int, mode: Int) {

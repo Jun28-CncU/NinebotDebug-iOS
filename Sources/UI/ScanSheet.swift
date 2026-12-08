@@ -12,6 +12,18 @@ struct ScanSheet: View {
             List {
                 Section {
                     Toggle("显示未命名的 BLE 设备", isOn: $showUnnamed)
+                    Button {
+                        nameDraft = model.nameOverride
+                        showNameAlert = true
+                    } label: {
+                        HStack {
+                            Text("手动广播名")
+                            Spacer()
+                            Text(model.nameOverride.isEmpty ? "未设置" : model.nameOverride)
+                                .font(.caption.monospaced())
+                                .foregroundStyle(.secondary)
+                        }
+                    }
                 }
 
                 if model.scanning {
