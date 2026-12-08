@@ -811,7 +811,7 @@ enum WriteKind {
         case .disVoltageStock: return "DIS 原厂 + 时间电压"
         case .disVoltageUnlock: return "DIS 显示解锁 + 时间电压"
         case .disRescue: return "DIS F2Z 救砖"
-        case .lightingFirmware: return "灯效固件 v6"
+        case .lightingFirmware: return "灯效固件 v7"
         case .tftStock: return "TFT 原厂"
         case .customDIS: return "自定义 DIS 固件"
         case .customTFT: return "自定义 TFT 固件"
