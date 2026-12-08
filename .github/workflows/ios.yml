@@ -15,6 +15,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Preflight (firmware hashes + catalog)
+        run: sh scripts/preflight.sh
+
       - name: Show Xcode version
         run: xcodebuild -version
 
