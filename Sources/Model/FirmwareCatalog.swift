@@ -9,13 +9,15 @@ enum FirmwareProfile: String, CaseIterable, Identifiable {
     case mzmix25 = "MZ MIX 25"
     case f2z110 = "F2z 110"
     case f2z110max = "F2z 110 Max"
+    case cz90 = "Cz90"
+    case mzmax2025 = "MZMAX2025"
 
     var id: String { rawValue }
 
     var isMzMix: Bool { self == .mzmix2024 || self == .untested }
     var hasVoltageOptions: Bool { isMzMix }
     /// 2.7.9 起：TFT v342 属于 F2z 110；F2z 110 Max 没有 TFT，也没有救砖包。
-    var hasTFT: Bool { isMzMix || self == .f2z110 }
+    var hasTFT: Bool { isMzMix || self == .f2z110 || self == .mz3_30 }
     var hasRescue: Bool { self == .f2z110 }
 
     var subtitle: String {
@@ -28,6 +30,8 @@ enum FirmwareProfile: String, CaseIterable, Identifiable {
         case .mzmix25: return "MZ MIX 25 v3.1.5"
         case .f2z110: return "F2z 110 v865"
         case .f2z110max: return "F2z 110 Max v2401"
+        case .cz90: return "Cz90 DIS v1323"
+        case .mzmax2025: return "MZMAX2025 候选"
         }
     }
 
@@ -118,6 +122,51 @@ enum FirmwareCatalog {
         sha256: "86c6906a5bc358d158902eb5a68ec6f907bdede15a8ec4c1679dd892b9a1691f",
         plainSha256: "81e03e9b76b450aca98332487971b1fbbe967068733ca205c37f2c83b52cef6d",
         size: 392_968, label: "灯效固件 v7（DIS v601）", thirdParty: false
+    )
+
+    // MARK: 2.8.2 新增
+
+    static let cz90Stock = FirmwareAsset(
+        fileName: "CZ90_DIS_v1323_stock.bin",
+        sha256: "9d214c1871fc2f4217e8e72eb7333d0ec6d1dfb6f70e89661e22c0fe2106c88d",
+        plainSha256: "8353c82b25027628ad29e04513b68507a7e497ed3da113e5459512404b0fc219",
+        size: 438_024, label: "Cz90 原厂 v1323", thirdParty: false
+    )
+
+    static let cz90Speed = FirmwareAsset(
+        fileName: "CZ90_DIS_v1323_speed.bin",
+        sha256: "657e0498c52c3b9372eb41b84afc8543b04ec82545c63aaaa23d6df0c9bae927",
+        plainSha256: "6c63cccad601be4c2c7ea2e54a4a56245835993a14377b36582335bdaa58903e",
+        size: 438_024, label: "Cz90 显示解速 v1323", thirdParty: false
+    )
+
+    static let mz3TftStock = FirmwareAsset(
+        fileName: "MZ3_30_TFT_v607_stock.bin",
+        sha256: "3b5a729d2f7977b278bd0588fa9f93934cd593255ccc00df68ff369f127c4034",
+        plainSha256: "dbeebd90d0359615e3e4f72d88ad801ffaf661161943cfe278b97d46afef039c",
+        size: 4_019_008, label: "MZ3 30 TFT 原厂 v607", thirdParty: false
+    )
+
+    static let mz3TftEgg = FirmwareAsset(
+        fileName: "MZ3_30_TFT_v607_egg.bin",
+        sha256: "7f2810f16761186f21523a213d3c5a3bdf3430c1408f0dd57ff5a4ada0223d93",
+        plainSha256: "c5ed6304fb5d93226eb434decf846a136ed922092d6d2dd4016157b86945a1b4",
+        size: 3_891_272, label: "MZ3 30 TFT 彩蛋版 v607", thirdParty: false
+    )
+
+    /// 配合 0xFE 开关：刷入后才能在仪表菜单里切换速度显示。
+    static let mz3SpeedToggle = FirmwareAsset(
+        fileName: "MZ3_30_speed_toggle.bin",
+        sha256: "2525ee29e400560ed312f5c793b0e392b3385cfd13959441069f72be44a22919",
+        plainSha256: "1a800ced1f2185e8d5dba4b74e215a5d8bda9aec619fffef0c204d5629008d4a",
+        size: 418_160, label: "MZ3 30 可控速度显示固件", thirdParty: false
+    )
+
+    static let mzmax2025Candidate = FirmwareAsset(
+        fileName: "MZMAX2025_DIS_candidate.bin",
+        sha256: "1193810dc6e84fab9ebcdbff7bb91c771389c7f80ccad8a0d03e89953274480b",
+        plainSha256: "bc0aba8c5ac95298f8a19a9a6e8260a5809fc19df367591b0bfee8c60cbbee89",
+        size: 412_736, label: "MZMAX2025 候选固件（未测试）", thirdParty: false
     )
 
     // MARK: 其它车型
@@ -224,6 +273,8 @@ enum FirmwareCatalog {
         case .mzmix2024, .untested: return disStock
         case .mz3_30: return mz3Original
         case .fz330: return fz330Stock
+        case .cz90: return cz90Stock
+        case .mzmax2025: return mzmax2025Candidate
         case .mmax2: return mmax2Stock
         case .mzmix25: return mzmix25Stock
         case .f2z110: return f2zStock
@@ -236,6 +287,8 @@ enum FirmwareCatalog {
         case .mzmix2024, .untested: return disSpeed
         case .mz3_30: return mz3Speed
         case .fz330: return fz330Speed
+        case .cz90: return cz90Speed
+        case .mzmax2025: return mzmax2025Candidate
         case .mmax2: return mmax2Speed
         case .mzmix25: return mzmix25Speed
         case .f2z110: return f2zSpeed
@@ -253,7 +306,17 @@ enum FirmwareCatalog {
 
     static func tft(for profile: FirmwareProfile) -> FirmwareAsset? {
         if profile == .f2z110 { return f2zTft }
-        return profile.hasTFT ? tftStock : nil
+        if profile == .mz3_30 { return mz3TftStock }
+        return profile.isMzMix ? tftStock : nil
+    }
+
+    /// MZ3 30 的 TFT 彩蛋版（上游 2.8.2 新增）
+    static func extraTFT(for profile: FirmwareProfile) -> FirmwareAsset? {
+        profile == .mz3_30 ? mz3TftEgg : nil
+    }
+
+    static func speedToggle(for profile: FirmwareProfile) -> FirmwareAsset? {
+        profile == .mz3_30 ? mz3SpeedToggle : nil
     }
 
     /// 只有 F2z 有救砖包：用 MZ2024 引导头包住 F2Z v865 载荷，

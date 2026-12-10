@@ -578,6 +578,73 @@ final class VehicleBLEClient: NSObject {
         return try PowerPeak.snapshot(from: reply)
     }
 
+    // MARK: - MZ3 速度显示开关（DIS 0xFE）
+
+    struct Mz3SpeedToggle: Equatable {
+        let unlocked: Bool
+        let raw: Int
+    }
+
+    private static let mz3SpeedReg = 0xFE
+    private static let mz3UnlockMagic = 0x5A01
+    private static let mz3LockMagic = 0x5A00
+
+    private func mz3BoardFrame(command: Int, index: Int, payload: [UInt8]) -> Data {
+        Data([0x5A, 0xA5, UInt8(payload.count & 0xFF), 0x3E, 0x01, UInt8(command), UInt8(index)] + payload)
+    }
+
+    private func mz3ReadReply(_ value: Data) -> Bool {
+        value.count >= 9
+            && value.u8(0) == 0x5A && value.u8(1) == 0xA5
+            && value.u8(3) == 0x01 && value.u8(4) == 0x3E
+            && value.u8(5) == 0x04 && value.u8(6) == 0xFE
+    }
+
+    private func mz3WriteAck(_ value: Data) -> Bool {
+        guard value.count >= 7,
+              value.u8(0) == 0x5A, value.u8(1) == 0xA5,
+              value.u8(3) == 0x01, value.u8(4) == 0x3E,
+              value.u8(5) == 0x05 else { return false }
+        if value.u8(6) == 0xFE { return true }
+        if value.count >= 8 && value.u8(7) == 0xFE { return true }
+        return value.count == 7 && value.u8(6) == 0
+    }
+
+    func readMz3SpeedUnlock() async throws -> Mz3SpeedToggle {
+        try await exchangeMz3SpeedUnlock(nil)
+    }
+
+    func setMz3SpeedUnlock(_ unlock: Bool) async throws -> Mz3SpeedToggle {
+        try await exchangeMz3SpeedUnlock(unlock)
+    }
+
+    private func exchangeMz3SpeedUnlock(_ target: Bool?) async throws -> Mz3SpeedToggle {
+        guard authenticated else { throw BLEError.message("车辆尚未完成 Encryption2 认证") }
+
+        if let target {
+            let magic = target ? Self.mz3UnlockMagic : Self.mz3LockMagic
+            let payload: [UInt8] = [UInt8(magic & 0xFF), UInt8((magic >> 8) & 0xFF)]
+            _ = try await performRequest(initial: false, timeout: 3,
+                                         predicate: { self.mz3WriteAck($0) },
+                                         teardownOnTimeout: false) {
+                try self.sendEncryptedRequest(self.mz3BoardFrame(command: 0x02, index: Self.mz3SpeedReg, payload: payload))
+            }
+            try await Task.sleep(nanoseconds: 150_000_000)
+        }
+
+        let reply = try await performRequest(initial: false, timeout: 3,
+                                             predicate: { self.mz3ReadReply($0) },
+                                             teardownOnTimeout: false) {
+            try self.sendEncryptedRequest(self.mz3BoardFrame(command: 0x01, index: Self.mz3SpeedReg, payload: [0x02]))
+        }
+        let raw = Int(reply.u8(7)) | (Int(reply.u8(8)) << 8)
+        let unlocked = raw == Self.mz3UnlockMagic
+        if let target, unlocked != target {
+            throw BLEError.message(String(format: "写入校验不一致（回读 0x%04X），请确认已刷入 MZ3 30 可控速度显示固件", raw))
+        }
+        return Mz3SpeedToggle(unlocked: unlocked, raw: raw)
+    }
+
     // MARK: - OTA
 
     func writeDIS(

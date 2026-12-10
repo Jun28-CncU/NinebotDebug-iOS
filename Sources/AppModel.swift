@@ -78,6 +78,7 @@ final class AppModel: ObservableObject {
     @Published var powerSample: PowerDiagnostic.Sample?
     @Published var powerPeak: PowerPeak.Snapshot?
     @Published var extraBusy = false
+    @Published var mz3Toggle: VehicleBLEClient.Mz3SpeedToggle?
     @Published var lastDeviceID: UUID?
     @Published var lastDeviceName = ""
     @Published var profile: FirmwareProfile = .untested
@@ -248,6 +249,7 @@ final class AppModel: ObservableObject {
         case "0WDA": target = .untested
         case "4LDA", "4LDB": target = .mz3_30
         case "36DC": target = .fz330
+        case "0MDA": target = .cz90
         case "2PDE": target = .mzmix25
         case "1RDA", "1RDF": target = .mmax2
         case "0KDK": target = .f2z110
@@ -805,6 +807,42 @@ final class AppModel: ObservableObject {
         }
     }
 
+    // MARK: - MZ3 速度显示
+
+    func readMz3Speed() {
+        guard authenticated, !extraBusy else { return }
+        extraBusy = true
+        Task {
+            defer { extraBusy = false }
+            do {
+                mz3Toggle = try await client.readMz3SpeedUnlock()
+                let state = mz3Toggle?.unlocked == true ? "已解锁" : "已锁定"
+                status = "MZ3 速度显示：\(state)"
+                appendLog("[0xFE] 读取成功：\(state)（raw 0x\(String(format: "%04X", mz3Toggle?.raw ?? 0))）")
+            } catch {
+                status = error.localizedDescription
+                appendLog("[0xFE] 读取失败：\(error.localizedDescription)")
+            }
+        }
+    }
+
+    func setMz3Speed(_ unlock: Bool) {
+        guard authenticated, !extraBusy else { return }
+        extraBusy = true
+        Task {
+            defer { extraBusy = false }
+            do {
+                mz3Toggle = try await client.setMz3SpeedUnlock(unlock)
+                status = unlock ? "已切换为解锁" : "已切换为锁定"
+                appendLog("[0xFE] 写入成功：\(unlock ? "解锁" : "锁定")")
+            } catch {
+                status = error.localizedDescription
+                appendLog("[0xFE] 写入失败：\(error.localizedDescription)")
+                alert = AlertState(title: "切换失败", message: error.localizedDescription)
+            }
+        }
+    }
+
     // MARK: - 日志
 
     func appendLog(_ text: String) {
@@ -828,6 +866,8 @@ enum WriteKind {
     case disVoltageUnlock
     case disRescue
     case lightingFirmware
+    case mz3SpeedToggleFirmware
+    case mz3TftEgg
     case tftStock
     case customDIS
     case customTFT
@@ -840,6 +880,8 @@ enum WriteKind {
         case .disVoltageUnlock: return "DIS 显示解锁 + 时间电压"
         case .disRescue: return "DIS F2Z 救砖"
         case .lightingFirmware: return "灯效固件 v7"
+        case .mz3SpeedToggleFirmware: return "MZ3 可控速度显示固件"
+        case .mz3TftEgg: return "MZ3 TFT 彩蛋版"
         case .tftStock: return "TFT 原厂"
         case .customDIS: return "自定义 DIS 固件"
         case .customTFT: return "自定义 TFT 固件"
@@ -869,6 +911,18 @@ enum WriteKind {
             let asset = FirmwareCatalog.voltage(for: profile, stock: stock)
             return Description(title: asset?.label ?? "时间电压固件",
                                message: "\(asset?.fileName ?? "")\n\nV1 使用原电压源 0xB1；V2 使用与保护板一致的 0x33。")
+        case .mz3SpeedToggleFirmware:
+            let asset = FirmwareCatalog.mz3SpeedToggle
+            return Description(
+                title: asset.label,
+                message: "\(asset.fileName)\nsize \(asset.size)\n\n刷入后才能在「MZ3 速度显示」里切换开关。"
+            )
+        case .mz3TftEgg:
+            let asset = FirmwareCatalog.mz3TftEgg
+            return Description(
+                title: asset.label,
+                message: "\(asset.fileName)\nsize \(asset.size)\n\nMZ3 30 的 TFT 彩蛋固件（上游 2.8.2）。"
+            )
         case .lightingFirmware:
             let asset = FirmwareCatalog.lightingFirmware
             return Description(
@@ -908,6 +962,10 @@ enum WriteKind {
                 throw BLEError.message("当前型号没有时间电压固件")
             }
             return try FirmwareCatalog.load(asset)
+        case .mz3SpeedToggleFirmware:
+            return try FirmwareCatalog.load(FirmwareCatalog.mz3SpeedToggle)
+        case .mz3TftEgg:
+            return try FirmwareCatalog.load(FirmwareCatalog.mz3TftEgg)
         case .lightingFirmware:
             return try FirmwareCatalog.load(FirmwareCatalog.lightingFirmware)
         case .disRescue:

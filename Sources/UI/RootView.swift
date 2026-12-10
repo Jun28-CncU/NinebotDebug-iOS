@@ -18,6 +18,9 @@ struct RootView: View {
                 } else if model.authenticated, model.profile == .f2z110max {
                     tftUnavailableSection
                 }
+                if model.authenticated, model.profile == .mz3_30 {
+                    mz3Section
+                }
                 if model.authenticated {
                     lightSection
                 }
@@ -724,6 +727,61 @@ struct RootView: View {
             ), supportsOpacity: false)
         }
         .padding(.vertical, 2)
+    }
+
+    private var mz3Section: some View {
+        Section {
+            Button {
+                model.readMz3Speed()
+            } label: {
+                Label {
+                    HStack {
+                        Text("读取速度显示状态")
+                        Spacer()
+                        if let toggle = model.mz3Toggle {
+                            Text(toggle.unlocked ? "已解锁" : "已锁定")
+                                .foregroundStyle(toggle.unlocked ? .green : .secondary)
+                        }
+                    }
+                } icon: {
+                    IconTile(symbol: "speedometer")
+                }
+            }
+            .disabled(model.extraBusy)
+
+            Button {
+                model.setMz3Speed(!(model.mz3Toggle?.unlocked ?? false))
+            } label: {
+                Label {
+                    Text(model.mz3Toggle?.unlocked == true ? "切换为锁定" : "切换为解锁")
+                } icon: {
+                    IconTile(symbol: "arrow.triangle.2.circlepath")
+                }
+            }
+            .disabled(model.extraBusy)
+
+            Button {
+                model.requestWrite(.mz3SpeedToggleFirmware)
+            } label: {
+                writeLabel("写入可控速度显示固件",
+                           FirmwareCatalog.mz3SpeedToggle.fileName,
+                           symbol: "arrow.down.doc")
+            }
+            .disabled(!canWrite)
+
+            Button {
+                model.requestWrite(.mz3TftEgg)
+            } label: {
+                writeLabel("写入 TFT 彩蛋版 v607",
+                           FirmwareCatalog.mz3TftEgg.fileName,
+                           symbol: "sparkles")
+            }
+            .disabled(!canWrite)
+        } header: {
+            Text("MZ3 速度显示 · 0xFE")
+        } footer: {
+            Text("先刷「可控速度显示固件」，再用开关切换。切换后回读校验，参数不一致会提示。")
+        }
     }
 
     // MARK: - 进度
