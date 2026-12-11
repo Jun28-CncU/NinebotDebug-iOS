@@ -258,14 +258,7 @@ struct RootView: View {
     }
 
     private var firmwareRows: [FirmwareAsset] {
-        [
-            FirmwareCatalog.stock(for: model.profile),
-            FirmwareCatalog.speed(for: model.profile),
-            FirmwareCatalog.voltage(for: model.profile, stock: true),
-            FirmwareCatalog.voltage(for: model.profile, stock: false),
-            FirmwareCatalog.rescue(for: model.profile),
-            FirmwareCatalog.tft(for: model.profile),
-        ].compactMap { $0 }
+        FirmwareCatalog.all(for: model.profile)
     }
 
     private func checkOK(_ asset: FirmwareAsset) -> Bool {

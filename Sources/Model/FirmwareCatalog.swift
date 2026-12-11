@@ -363,6 +363,24 @@ enum FirmwareCatalog {
 
     /// 只有 F2z 有救砖包：用 MZ2024 引导头包住 F2Z v865 载荷，
     /// 给那些被原厂 MZ2024 DIS 引导层拒绝 raw F2ZVCU 的车用。
+    /// 某个方案下所有可写入的固件（按文件名去重；F90M 这类 stock==speed 的不会重复）
+    static func all(for profile: FirmwareProfile) -> [FirmwareAsset] {
+        var result: [FirmwareAsset] = []
+        var seen = Set<String>()
+        let candidates: [FirmwareAsset?] = [
+            profile.hasStock ? stock(for: profile) : nil,
+            speed(for: profile),
+            voltage(for: profile, stock: true),
+            voltage(for: profile, stock: false),
+            rescue(for: profile),
+            tft(for: profile),
+        ]
+        for asset in candidates.compactMap({ $0 }) {
+            if seen.insert(asset.fileName).inserted { result.append(asset) }
+        }
+        return result
+    }
+
     static func rescue(for profile: FirmwareProfile) -> FirmwareAsset? {
         profile == .f2z110 ? f2zRescue : nil
     }
