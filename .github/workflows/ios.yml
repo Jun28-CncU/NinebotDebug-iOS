@@ -32,16 +32,16 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$GITHUB_EVENT_NAME" = "push" ] && [ "$GITHUB_REF" = "refs/heads/main" ]; then
-            export MARKETING_VERSION="2.8.2.${GITHUB_RUN_NUMBER}"
+            export MARKETING_VERSION="2.8.4.${GITHUB_RUN_NUMBER}"
           fi
-          echo "MARKETING_VERSION=${MARKETING_VERSION:-2.8.2}" >> "$GITHUB_ENV"
+          echo "MARKETING_VERSION=${MARKETING_VERSION:-2.8.4}" >> "$GITHUB_ENV"
           xcodebuild \
             -project NinebotDebug.xcodeproj \
             -scheme NinebotDebug \
             -configuration Release \
             -sdk iphoneos \
             -derivedDataPath build \
-            MARKETING_VERSION="${MARKETING_VERSION:-2.8.2}" \
+            MARKETING_VERSION="${MARKETING_VERSION:-2.8.4}" \
             CURRENT_PROJECT_VERSION="${GITHUB_RUN_NUMBER}" \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
