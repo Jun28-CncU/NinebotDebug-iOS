@@ -25,6 +25,7 @@ struct RootView: View {
                     lightSection
                 }
                 if model.authenticated, model.profile == .mzmix2024 {
+                    emergencySection
                     throttleLightSection
                     extraSection
                 }
@@ -549,6 +550,47 @@ struct RootView: View {
             }
         }
         .buttonStyle(.plain)
+    }
+
+    private var emergencySection: some View {
+        Section {
+            Toggle("急刹车自动双闪", isOn: Binding(
+                get: { model.emergencyEnabled },
+                set: { model.setEmergencyEnabled($0) }
+            ))
+
+            HStack {
+                Text("触发阈值")
+                Slider(value: Binding(
+                    get: { Double(model.emergencyThreshold) },
+                    set: { model.emergencyThreshold = Int($0.rounded()) }
+                ), in: 50...600, step: 10)
+                Text("-\(model.emergencyThreshold)")
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(.secondary)
+                    .frame(width: 52, alignment: .trailing)
+            }
+
+            LabeledContent("状态") {
+                Text(model.emergencyState)
+                    .font(.caption.monospaced())
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.trailing)
+            }
+
+            if let last = model.emergencyLastTrigger {
+                LabeledContent("上次触发", value: last.formatted(date: .omitted, time: .standard))
+            }
+
+            Button("试闪一次（验证灯效）") {
+                model.triggerEmergencyFlash(raw: -model.emergencyThreshold)
+            }
+            .disabled(model.busy)
+        } header: {
+            Text("急刹双闪")
+        } footer: {
+            Text("监测期间每 200ms 读一次功率。刹车时电机回馈制动会让 raw 变负，低于阈值就触发：行车灯切红色爆闪 3 秒后自动恢复。阈值越大越难触发。")
+        }
     }
 
     private var throttleLightSection: some View {
