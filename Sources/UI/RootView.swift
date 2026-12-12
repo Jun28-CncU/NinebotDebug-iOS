@@ -6,6 +6,7 @@ struct RootView: View {
     @StateObject private var model = AppModel()
     @State private var importingDIS = false
     @State private var importingTFT = false
+    @State private var showBFG = false
 
     var body: some View {
         NavigationStack {
@@ -45,10 +46,7 @@ struct RootView: View {
                 handleImport(result, isTFT: true)
             }
             .onAppear { model.verifyProfile() }
-            .onReceive(NotificationCenter.default.publisher(for: .tearDownDashboardBle)) { _ in
-                model.disconnect()
-                model.stopScanIfNeeded()
-            }
+
         }
         .tint(.accentColor)
         .preferredColorScheme(model.appearance.colorScheme)
