@@ -84,6 +84,8 @@ final class AppModel: ObservableObject {
     @Published var emergencyThreshold = 150      // 负功率阈值（raw <= -threshold 触发）
     @Published var emergencyState = "未启用"
     @Published var emergencyLastTrigger: Date?
+    @Published var emergencyMinRaw: Int?
+    @Published var emergencySamples = 0
     private var emergencyTask: Task<Void, Never>?
     private var emergencyFlashing = false
     private var emergencyCooldownUntil: Date?
@@ -890,8 +892,12 @@ final class AppModel: ObservableObject {
                         await MainActor.run {
                             self.emergencyState = "监测中 · raw \(snap.raw) · 峰值 \(snap.peak)"
                         }
+                        self.emergencySamples += 1
+                        if self.emergencyMinRaw == nil || snap.raw < self.emergencyMinRaw! {
+                            self.emergencyMinRaw = snap.raw
+                        }
                         if snap.raw <= -abs(self.emergencyThreshold) {
-                            self.triggerEmergencyFlash(raw: snap.raw)
+                            self.triggerEmergencyFlash(raw: snap.raw, manual: false)
                         }
                     }
                 } catch {
@@ -907,12 +913,19 @@ final class AppModel: ObservableObject {
         emergencyTask = nil
     }
 
-    func triggerEmergencyFlash(raw: Int) {
+    func resetEmergencyStats() {
+        emergencyMinRaw = nil
+        emergencySamples = 0
+    }
+
+    func triggerEmergencyFlash(raw: Int, manual: Bool = false) {
         guard !emergencyFlashing else { return }
-        if let until = emergencyCooldownUntil, Date() < until { return }
+        if !manual, let until = emergencyCooldownUntil, Date() < until { return }
         emergencyFlashing = true
         emergencyLastTrigger = Date()
-        appendLog("[EBS] 检测到紧急制动（raw \(raw)），触发双闪")
+        appendLog(manual
+                  ? "[EBS] 手动试闪（验证灯效）"
+                  : "[EBS] 检测到紧急制动（raw \(raw)），触发双闪")
         Task {
             defer {
                 emergencyFlashing = false
@@ -927,7 +940,7 @@ final class AppModel: ObservableObject {
                 running.red = 255; running.green = 20; running.blue = 20
                 flash.running = running
                 _ = try await client.writeLighting(flash)
-                status = "紧急制动双闪已触发"
+                status = manual ? "已试闪一次" : "紧急制动双闪已触发"
                 try? await Task.sleep(nanoseconds: 3_000_000_000)
                 if let backup = lightingBackup {
                     _ = try await client.writeLighting(backup)

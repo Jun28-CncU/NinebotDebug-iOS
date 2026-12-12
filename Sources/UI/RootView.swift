@@ -579,14 +579,23 @@ struct RootView: View {
                     .multilineTextAlignment(.trailing)
             }
 
+            LabeledContent("本次最低 raw") {
+                Text(model.emergencyMinRaw.map { "\($0)" } ?? "—")
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(model.emergencyMinRaw.map { $0 < 0 } == true ? .orange : .secondary)
+            }
+            LabeledContent("采样次数", value: "\(model.emergencySamples)")
+
             if let last = model.emergencyLastTrigger {
                 LabeledContent("上次触发", value: last.formatted(date: .omitted, time: .standard))
             }
 
             Button("试闪一次（验证灯效）") {
-                model.triggerEmergencyFlash(raw: -model.emergencyThreshold)
+                model.triggerEmergencyFlash(raw: -model.emergencyThreshold, manual: true)
             }
             .disabled(model.busy || !model.authenticated)
+
+            Button("重置统计") { model.resetEmergencyStats() }
         } header: {
             Text("紧急制动双闪")
         } footer: {
