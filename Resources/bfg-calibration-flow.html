@@ -837,6 +837,9 @@ ${state.ios ? iosReadSection() : officialReadSection()}
     root.style.setProperty('--nb-radius', `${state.radius}px`);
     root.style.setProperty('--nb-accent', state.accent);
     root.dataset.dark = state.dark ? 'true' : 'false';
+    // 让 html/body 底色跟随主题，否则深色模式下 WebView 边缘会露出浅色
+    document.documentElement.style.background = state.dark ? '#090f1b' : '#f4f7fb';
+    document.body.style.background = document.documentElement.style.background;
     maskedSn = state.vehicleSn.length > 8
       ? `${state.vehicleSn.slice(0, 4)}••••${state.vehicleSn.slice(-5)}` : state.vehicleSn;
     root.querySelector('.nb-phone').style.fontSize = state.compact ? '14px' : '16px';

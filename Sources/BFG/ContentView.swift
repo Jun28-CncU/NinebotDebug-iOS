@@ -8,7 +8,7 @@ struct ContentView: View {
 
     var body: some View {
         CalibrationWebView(model: model)
-            .ignoresSafeArea(.container, edges: [])
+            .ignoresSafeArea()
             .sheet(item: $model.riskPrompt) { prompt in
                 RiskGateSheet(prompt: prompt, model: model)
                     .interactiveDismissDisabled(prompt.seconds > 0)
@@ -64,6 +64,9 @@ struct CalibrationWebView: UIViewRepresentable {
         webView.scrollView.backgroundColor = webView.backgroundColor
         webView.scrollView.bounces = false
         webView.scrollView.contentInsetAdjustmentBehavior = .never
+        if #available(iOS 15.0, *) {
+            webView.underPageBackgroundColor = UIColor(red: 0.957, green: 0.969, blue: 0.984, alpha: 1)
+        }
         webView.navigationDelegate = context.coordinator
         webView.allowsBackForwardNavigationGestures = false
         context.coordinator.webView = webView
