@@ -104,6 +104,8 @@ final class BFGAppModel: NSObject, ObservableObject {
             setAdvancedWrite(value == "true")
         case "show-license":
             showLicense = true
+        case "switch-tool":
+            NotificationCenter.default.post(name: .switchToDashboardTool, object: nil)
         case "clear-data":
             confirmClearData()
         case "scan-dis", "scan-bfg":

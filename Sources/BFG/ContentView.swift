@@ -20,6 +20,9 @@ struct ContentView: View {
             .sheet(isPresented: $model.showLicense) {
                 LicenseSheet()
             }
+            .onReceive(NotificationCenter.default.publisher(for: .tearDownBfgBle)) { _ in
+                model.cancelActiveWork()
+            }
             .alert(item: $model.notice) { notice in
                 Alert(title: Text(notice.title), message: Text(notice.message), dismissButton: .default(Text("好")))
             }

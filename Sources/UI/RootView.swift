@@ -44,6 +44,10 @@ struct RootView: View {
                 handleImport(result, isTFT: true)
             }
             .onAppear { model.verifyProfile() }
+            .onReceive(NotificationCenter.default.publisher(for: .tearDownDashboardBle)) { _ in
+                model.disconnect()
+                model.stopScanIfNeeded()
+            }
         }
         .tint(.accentColor)
         .preferredColorScheme(model.appearance.colorScheme)
