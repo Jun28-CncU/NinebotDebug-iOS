@@ -79,7 +79,7 @@ final class AppModel: ObservableObject {
     @Published var powerPeak: PowerPeak.Snapshot?
     @Published var extraBusy = false
     @Published var mz3Toggle: VehicleBLEClient.Mz3SpeedToggle?
-    // 急刹双闪
+    // 紧急制动双闪
     @Published var emergencyEnabled = false
     @Published var emergencyThreshold = 150      // 负功率阈值（raw <= -threshold 触发）
     @Published var emergencyState = "未启用"
@@ -852,9 +852,9 @@ final class AppModel: ObservableObject {
         }
     }
 
-    // MARK: - 急刹双闪
+    // MARK: - 紧急制动双闪
 
-    /// 用功率负值（回馈制动）当急刹判据；触发时把行车灯切成红色爆闪，随后恢复。
+    /// 用功率负值（回馈制动）当紧急制动的判据；触发时把行车灯切成红色爆闪，随后恢复。
     func setEmergencyEnabled(_ on: Bool) {
         emergencyEnabled = on
         if on {
@@ -872,7 +872,7 @@ final class AppModel: ObservableObject {
             return
         }
         emergencyState = "监测中"
-        appendLog("[EBS] 急刹双闪监测启动，阈值 raw ≤ -\(emergencyThreshold)")
+        appendLog("[EBS] 紧急制动双闪监测启动，阈值 raw ≤ -\(emergencyThreshold)")
         emergencyTask = Task { [weak self] in
             while !Task.isCancelled {
                 guard let self else { return }
@@ -912,7 +912,7 @@ final class AppModel: ObservableObject {
         if let until = emergencyCooldownUntil, Date() < until { return }
         emergencyFlashing = true
         emergencyLastTrigger = Date()
-        appendLog("[EBS] 检测到急刹（raw \(raw)），触发双闪")
+        appendLog("[EBS] 检测到紧急制动（raw \(raw)），触发双闪")
         Task {
             defer {
                 emergencyFlashing = false
@@ -927,7 +927,7 @@ final class AppModel: ObservableObject {
                 running.red = 255; running.green = 20; running.blue = 20
                 flash.running = running
                 _ = try await client.writeLighting(flash)
-                status = "急刹双闪已触发"
+                status = "紧急制动双闪已触发"
                 try? await Task.sleep(nanoseconds: 3_000_000_000)
                 if let backup = lightingBackup {
                     _ = try await client.writeLighting(backup)

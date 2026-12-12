@@ -554,7 +554,7 @@ struct RootView: View {
 
     private var emergencySection: some View {
         Section {
-            Toggle("急刹车自动双闪", isOn: Binding(
+            Toggle("紧急制动双闪", isOn: Binding(
                 get: { model.emergencyEnabled },
                 set: { model.setEmergencyEnabled($0) }
             ))
@@ -588,7 +588,7 @@ struct RootView: View {
             }
             .disabled(model.busy || !model.authenticated)
         } header: {
-            Text("急刹双闪")
+            Text("紧急制动双闪")
         } footer: {
             if !model.connected {
                 Text("连接并可先设置参数；认证通过后才能开启监测。")
