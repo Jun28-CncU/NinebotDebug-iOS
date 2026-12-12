@@ -24,8 +24,10 @@ struct RootView: View {
                 if model.authenticated {
                     lightSection
                 }
-                if model.authenticated, model.profile == .mzmix2024 {
+                if model.profile == .mzmix2024 {
                     emergencySection
+                }
+                if model.authenticated, model.profile == .mzmix2024 {
                     throttleLightSection
                     extraSection
                 }
@@ -558,6 +560,7 @@ struct RootView: View {
                 get: { model.emergencyEnabled },
                 set: { model.setEmergencyEnabled($0) }
             ))
+            .disabled(!model.authenticated || !model.connected)
 
             HStack {
                 Text("触发阈值")
@@ -585,11 +588,17 @@ struct RootView: View {
             Button("试闪一次（验证灯效）") {
                 model.triggerEmergencyFlash(raw: -model.emergencyThreshold)
             }
-            .disabled(model.busy)
+            .disabled(model.busy || !model.authenticated)
         } header: {
             Text("急刹双闪")
         } footer: {
-            Text("监测期间每 200ms 读一次功率。刹车时电机回馈制动会让 raw 变负，低于阈值就触发：行车灯切红色爆闪 3 秒后自动恢复。阈值越大越难触发。")
+            if !model.connected {
+                Text("连接并可先设置参数；认证通过后才能开启监测。")
+            } else if !model.authenticated {
+                Text("车辆尚未认证，完成「认证」后才能开启监测。")
+            } else {
+                Text("监测期间每 200ms 读一次功率。刹车时电机回馈制动会让 raw 变负，低于阈值就触发：行车灯切红色爆闪 3 秒后自动恢复。阈值越大越难触发。")
+            }
         }
     }
 
