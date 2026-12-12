@@ -13,21 +13,17 @@ struct RootView: View {
                 connectionSection
                 authSection
                 writeSection
-                if model.authenticated, model.profile.hasTFT {
+                if model.profile.hasTFT {
                     tftSection
-                } else if model.authenticated, model.profile == .f2z110max {
+                } else if model.profile == .f2z110max {
                     tftUnavailableSection
                 }
-                if model.authenticated, model.profile == .mz3_30 {
+                if model.profile == .mz3_30 {
                     mz3Section
                 }
-                if model.authenticated {
-                    lightSection
-                }
+                lightSection
                 if model.profile == .mzmix2024 {
                     emergencySection
-                }
-                if model.authenticated, model.profile == .mzmix2024 {
                     throttleLightSection
                     extraSection
                 }
@@ -534,7 +530,9 @@ struct RootView: View {
         } header: {
             Text("灯条")
         } footer: {
-            Text("命令即时生效；换颜色不变说明车机固件不接受自定义灯色。")
+            Text(model.authenticated
+                 ? "命令即时生效；换颜色不变说明车机固件不接受自定义灯色。"
+                 : "连接并认证后才能发送。")
         }
     }
 
@@ -616,6 +614,7 @@ struct RootView: View {
             .disabled(model.throttleBusy)
 
             Toggle("启用油门爆闪", isOn: $model.throttle.enabled)
+                .disabled(!model.authenticated)
             HStack {
                 Text("阈值")
                 Slider(value: Binding(
@@ -678,7 +677,9 @@ struct RootView: View {
         } header: {
             Text("灯光 · 油门爆闪")
         } footer: {
-            Text("需要先刷「灯效固件 v7」。松开点与全油门点必须不同才能启用；写入后请断电重启仪表。")
+            Text(model.authenticated
+                 ? "需要先刷「灯效固件 v7」。松开点与全油门点必须不同才能启用；写入后请断电重启仪表。"
+                 : "连接并认证后才能读取或写入油门设置。")
         }
     }
 
