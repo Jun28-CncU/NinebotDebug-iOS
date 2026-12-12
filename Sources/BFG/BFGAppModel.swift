@@ -28,6 +28,8 @@ final class BFGAppModel: NSObject, ObservableObject {
     weak var webView: WKWebView?
 
     var client: BfgBleClient?
+    /// 从 No.9调试 里以弹层方式打开时，用来关闭自己
+    var onRequestClose: (() -> Void)?
     var scanner: BfgScanner?
     var activeOperation: BfgOperation?
     var selectedIndex = -1
@@ -105,7 +107,7 @@ final class BFGAppModel: NSObject, ObservableObject {
         case "show-license":
             showLicense = true
         case "switch-tool":
-            NotificationCenter.default.post(name: .switchToDashboardTool, object: nil)
+            onRequestClose?()
         case "clear-data":
             confirmClearData()
         case "scan-dis", "scan-bfg":

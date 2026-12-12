@@ -3,7 +3,8 @@ import UIKit
 import WebKit
 
 
-struct ContentView: View {
+struct BFGContentView: View {
+    var onClose: (() -> Void)? = nil
     @StateObject private var model = BFGAppModel()
 
     var body: some View {
@@ -20,9 +21,8 @@ struct ContentView: View {
             .sheet(isPresented: $model.showLicense) {
                 LicenseSheet()
             }
-            .onReceive(NotificationCenter.default.publisher(for: .tearDownBfgBle)) { _ in
-                model.cancelActiveWork()
-            }
+            .onDisappear { model.cancelActiveWork() }
+            .onAppear { model.onRequestClose = onClose }
             .alert(item: $model.notice) { notice in
                 Alert(title: Text(notice.title), message: Text(notice.message), dismissButton: .default(Text("好")))
             }

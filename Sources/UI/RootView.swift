@@ -30,6 +30,7 @@ struct RootView: View {
                 if model.busy || !model.stage.isEmpty {
                     progressSection
                 }
+                bfgSection
                 logSection
                 aboutSection
             }
@@ -845,6 +846,36 @@ struct RootView: View {
             Text("MZ3 速度显示 · 0xFE")
         } footer: {
             Text("先刷「可控速度显示固件」，再用开关切换。切换后回读校验，参数不一致会提示。")
+        }
+    }
+
+    private var bfgSection: some View {
+        Section {
+            Button {
+                if model.connected { model.disconnect() }
+                showBFG = true
+            } label: {
+                Label {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("电量校准（BFG）")
+                            Text("读取/校准电池参数，含写入前的备份与复核")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.tertiary)
+                    }
+                } icon: {
+                    IconTile(symbol: "battery.100.bolt")
+                }
+            }
+        } header: {
+            Text("电量校准")
+        } footer: {
+            Text("打开时会先断开当前连接，避免同一台车被两条链路同时占用。")
         }
     }
 
