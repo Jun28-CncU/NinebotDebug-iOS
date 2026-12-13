@@ -32,6 +32,7 @@ struct RootView: View {
                     progressSection
                 }
                 batterySection
+                debugConsoleSection
                 logSection
                 aboutSection
             }
@@ -890,6 +891,50 @@ struct RootView: View {
             Text(model.authenticated
                  ? "改写计量模块的容量档与电压档。写错会让电量、续航与充电指示失真，写入前会自动保存读取值用于「恢复」。"
                  : "连接并认证后可读取或写入。")
+        }
+    }
+
+    private var debugConsoleSection: some View {
+        Section {
+            DisclosureGroup {
+                HStack {
+                    Text("帧（hex）").font(.caption)
+                    TextField("5AA5013E10010002", text: $model.debugHex)
+                        .font(.caption.monospaced())
+                        .textInputAutocapitalization(.characters)
+                        .autocorrectionDisabled()
+                }
+                Button("发送") { model.sendDebugFrame() }
+                    .disabled(!model.authenticated || model.debugBusy)
+
+                HStack {
+                    Text("读寄存器").font(.caption)
+                    Picker("模块", selection: $model.debugModule) {
+                        Text("0x01 仪表").tag(0x01)
+                        Text("0x10 计量").tag(0x10)
+                        Text("0x04 车机").tag(0x04)
+                    }
+                    .labelsHidden()
+                    TextField("00", text: $model.debugIndex)
+                        .font(.caption.monospaced())
+                        .frame(width: 46)
+                }
+                Button("读取该寄存器") { model.readDebugRegister() }
+                    .disabled(!model.authenticated || model.debugBusy)
+
+                if !model.debugReply.isEmpty {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("最近回应").font(.caption).foregroundStyle(.secondary)
+                        Text(model.debugReply)
+                            .font(.caption2.monospaced())
+                            .textSelection(.enabled)
+                    }
+                }
+            } label: {
+                Text("调试台")
+            }
+        } footer: {
+            Text("手动发帧用于排查：回应必须是同一命令 +3（读 0x01 → 回 0x04，写 0x02 → 回 0x05）。写错寄存器可能让仪表异常，慎用。")
         }
     }
 
