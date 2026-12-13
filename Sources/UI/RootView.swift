@@ -60,6 +60,9 @@ struct RootView: View {
                 secondaryButton: .cancel(Text("取消"))
             )
         }
+        .fullScreenCover(isPresented: $showBFG) {
+            BFGCalibrationScreen(bridge: model.authenticated ? model.client : nil)
+        }
         .sheet(isPresented: $model.showScanSheet) {
             ScanSheet(model: model)
         }
@@ -850,7 +853,7 @@ struct RootView: View {
     private var bfgSection: some View {
         Section {
             Button {
-                if model.connected { model.disconnect() }
+                // 已认证时把这条会话借给 BFG，不再断开重连
                 showBFG = true
             } label: {
                 Label {
