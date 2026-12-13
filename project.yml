@@ -33,9 +33,13 @@ targets:
         type: folder
         buildPhase: resources
     settings:
+      configs:
+        Release:
+          # 保留 -O 优化（TEA 加解密是 Swift 循环，-Onone 会拖慢写入），
+          # 但关掉全模块优化，改增量编译，缩短 CI 时间
+          SWIFT_OPTIMIZATION_LEVEL: "-O"
+          SWIFT_COMPILATION_MODE: incremental
       base:
-        # CI 上用增量编译：改一个文件只重编受影响的部分，配合缓存可把构建压到 1 分钟级
-        SWIFT_COMPILATION_MODE: incremental
         COMPILER_INDEX_STORE_ENABLE: NO
         PRODUCT_BUNDLE_IDENTIFIER: com.reawork.tftpatcher
         PRODUCT_NAME: NinebotDebug

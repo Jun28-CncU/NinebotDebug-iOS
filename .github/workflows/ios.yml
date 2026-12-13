@@ -48,14 +48,6 @@ jobs:
       - name: Generate Xcode project
         run: xcodegen generate
 
-      - name: Cache build products
-        uses: actions/cache@v4
-        with:
-          path: build
-          key: derived-${{ runner.os }}-${{ hashFiles('Sources/**/*.swift', 'project.yml', 'Resources/**') }}
-          restore-keys: |
-            derived-${{ runner.os }}-
-
       - name: Build (no code signing)
         id: build
         run: |
@@ -67,7 +59,7 @@ jobs:
           xcodebuild \
             -project NinebotDebug.xcodeproj \
             -scheme NinebotDebug \
-            -configuration Debug \
+            -configuration Release \
             -sdk iphoneos \
             -derivedDataPath build \
             MARKETING_VERSION="${MARKETING_VERSION:-2.8.4}" \
@@ -79,7 +71,7 @@ jobs:
 
       - name: Package Payload
         run: |
-          APP="build/Build/Products/Debug-iphoneos/NinebotDebug.app"
+          APP="build/Build/Products/Release-iphoneos/NinebotDebug.app"
           test -d "$APP"
           rm -rf Payload NinebotDebug-unsigned.ipa
           mkdir -p Payload
