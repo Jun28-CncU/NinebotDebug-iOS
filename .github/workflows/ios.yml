@@ -48,6 +48,14 @@ jobs:
       - name: Generate Xcode project
         run: xcodegen generate
 
+      - name: Cache build products
+        uses: actions/cache@v4
+        with:
+          path: build
+          key: derived-${{ runner.os }}-${{ hashFiles('Sources/**/*.swift', 'project.yml', 'Resources/**') }}
+          restore-keys: |
+            derived-${{ runner.os }}-
+
       - name: Build (no code signing)
         id: build
         run: |

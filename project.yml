@@ -34,6 +34,9 @@ targets:
         buildPhase: resources
     settings:
       base:
+        # CI 上用增量编译：改一个文件只重编受影响的部分，配合缓存可把构建压到 1 分钟级
+        SWIFT_COMPILATION_MODE: incremental
+        COMPILER_INDEX_STORE_ENABLE: NO
         PRODUCT_BUNDLE_IDENTIFIER: com.reawork.tftpatcher
         PRODUCT_NAME: NinebotDebug
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
