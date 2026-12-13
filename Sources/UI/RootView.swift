@@ -24,7 +24,6 @@ struct RootView: View {
                 }
                 lightSection
                 if model.profile == .mzmix2024 {
-                    emergencySection
                     throttleLightSection
                     extraSection
                 }
@@ -557,63 +556,6 @@ struct RootView: View {
             }
         }
         .buttonStyle(.plain)
-    }
-
-    private var emergencySection: some View {
-        Section {
-            Toggle("紧急制动双闪", isOn: Binding(
-                get: { model.emergencyEnabled },
-                set: { model.setEmergencyEnabled($0) }
-            ))
-            .disabled(!model.authenticated || !model.connected)
-
-            HStack {
-                Text("触发阈值")
-                Slider(value: Binding(
-                    get: { Double(model.emergencyThreshold) },
-                    set: { model.emergencyThreshold = Int($0.rounded()) }
-                ), in: 50...600, step: 10)
-                Text("-\(model.emergencyThreshold)")
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(.secondary)
-                    .frame(width: 52, alignment: .trailing)
-            }
-
-            LabeledContent("状态") {
-                Text(model.emergencyState)
-                    .font(.caption.monospaced())
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.trailing)
-            }
-
-            LabeledContent("本次最低 raw") {
-                Text(model.emergencyMinRaw.map { "\($0)" } ?? "—")
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(model.emergencyMinRaw.map { $0 < 0 } == true ? .orange : .secondary)
-            }
-            LabeledContent("采样次数", value: "\(model.emergencySamples)")
-
-            if let last = model.emergencyLastTrigger {
-                LabeledContent("上次触发", value: last.formatted(date: .omitted, time: .standard))
-            }
-
-            Button("试闪一次（验证灯效）") {
-                model.triggerEmergencyFlash(raw: -model.emergencyThreshold, manual: true)
-            }
-            .disabled(model.busy || !model.authenticated)
-
-            Button("重置统计") { model.resetEmergencyStats() }
-        } header: {
-            Text("紧急制动双闪")
-        } footer: {
-            if !model.connected {
-                Text("连接并可先设置参数；认证通过后才能开启监测。")
-            } else if !model.authenticated {
-                Text("车辆尚未认证，完成「认证」后才能开启监测。")
-            } else {
-                Text("监测期间每 200ms 读一次功率。刹车时电机回馈制动会让 raw 变负，低于阈值就触发：行车灯切红色爆闪 3 秒后自动恢复。阈值越大越难触发。")
-            }
-        }
     }
 
     private var throttleLightSection: some View {
