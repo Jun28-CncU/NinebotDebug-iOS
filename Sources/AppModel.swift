@@ -274,6 +274,7 @@ final class AppModel: ObservableObject {
         case "4LDA", "4LDB": target = .mz3_30
         case "36DC": target = .fz330
         case "0MDA": target = .cz90
+        case "36DB": target = .fz3_110
         case "2PDE": target = .mzmix25
         case "1RDA", "1RDF": target = .mmax2
         case "0KDK": target = .f2z110
@@ -496,7 +497,7 @@ final class AppModel: ObservableObject {
                     }
                 }
                 switch kind {
-                case .tftStock, .customTFT:
+                case .tftStock, .customTFT, .tftPowerPanel:
                     try await client.writeTFT(firmware: firmware, onStage: onStage, onProgress: onProgress)
                 default:
                     try await client.writeDIS(firmware: firmware, onStage: onStage, onProgress: onProgress)
@@ -738,6 +739,33 @@ final class AppModel: ObservableObject {
         lighting = lighting.with(state)
     }
 
+    func setLightingSecondColor(zone: Int, color: Color) {
+        var state = lighting.state(zone)
+        state.secondRed = channel(color, 0)
+        state.secondGreen = channel(color, 1)
+        state.secondBlue = channel(color, 2)
+        lighting = lighting.with(state)
+    }
+
+    func setLightingStrobeHz(zone: Int, hz: Int) {
+        var state = lighting.state(zone)
+        state.strobeHz = max(LightingProtocol.minStrobeHz, min(LightingProtocol.maxStrobeHz, hz))
+        lighting = lighting.with(state)
+    }
+
+    // MARK: - 显示修复（F7）
+    @Published var displayCapEnabled: Bool?
+
+    func readDisplayCap() {
+        runExtra("读取显示修复") { self.displayCapEnabled = try await self.client.readDisplayCap() }
+    }
+
+    func setDisplayCap(_ enabled: Bool) {
+        runExtra(enabled ? "开启显示修复" : "关闭显示修复") {
+            self.displayCapEnabled = try await self.client.setDisplayCap(enabled)
+        }
+    }
+
     func setPBreatheColor(_ color: Color) {
         pBreathe = (channel(color, 0), channel(color, 1), channel(color, 2))
     }
@@ -795,6 +823,29 @@ final class AppModel: ObservableObject {
     func setPowerPeakThreshold(_ value: Int) {
         var s = powerPeakSettings; s.thresholdPercent = max(0, min(100, value))
         powerPeak = PowerPeak.Snapshot(settings: s, flags: powerPeak?.flags ?? 0,
+                                       raw: powerPeak?.raw ?? 0, peak: powerPeak?.peak ?? 0,
+                                       percent: powerPeak?.percent ?? 0, tick: powerPeak?.tick ?? 0)
+    }
+
+    func setPowerPeakMode(_ mode: Int) {
+        var s = powerPeakSettings; s.mode = mode
+        rebuildPowerPeak(s)
+    }
+
+    func setPowerPeakSecondColor(_ color: Color) {
+        var s = powerPeakSettings
+        s.secondRed = channel(color, 0); s.secondGreen = channel(color, 1); s.secondBlue = channel(color, 2)
+        rebuildPowerPeak(s)
+    }
+
+    func setPowerPeakStrobeHz(_ hz: Int) {
+        var s = powerPeakSettings
+        s.strobeHz = max(LightingProtocol.minStrobeHz, min(LightingProtocol.maxStrobeHz, hz))
+        rebuildPowerPeak(s)
+    }
+
+    private func rebuildPowerPeak(_ settings: PowerPeak.Settings) {
+        powerPeak = PowerPeak.Snapshot(settings: settings, flags: powerPeak?.flags ?? 0,
                                        raw: powerPeak?.raw ?? 0, peak: powerPeak?.peak ?? 0,
                                        percent: powerPeak?.percent ?? 0, tick: powerPeak?.tick ?? 0)
     }
@@ -1070,6 +1121,7 @@ enum WriteKind {
     case lightingFirmware
     case mz3SpeedToggleFirmware
     case mz3TftEgg
+    case tftPowerPanel
     case tftStock
     case customDIS
     case customTFT
@@ -1081,9 +1133,10 @@ enum WriteKind {
         case .disVoltageStock: return "DIS 原厂 + 时间电压"
         case .disVoltageUnlock: return "DIS 显示解锁 + 时间电压"
         case .disRescue: return "DIS F2Z 救砖"
-        case .lightingFirmware: return "灯效固件 v7"
+        case .lightingFirmware: return "灯效固件 v12"
         case .mz3SpeedToggleFirmware: return "MZ3 可控速度显示固件"
         case .mz3TftEgg: return "MZ3 TFT 彩蛋版"
+        case .tftPowerPanel: return "TFT 功率面板 v17"
         case .tftStock: return "TFT 原厂"
         case .customDIS: return "自定义 DIS 固件"
         case .customTFT: return "自定义 TFT 固件"
@@ -1118,6 +1171,12 @@ enum WriteKind {
             return Description(
                 title: asset.label,
                 message: "\(asset.fileName)\nsize \(asset.size)\n\n刷入后才能在「MZ3 速度显示」里切换开关。"
+            )
+        case .tftPowerPanel:
+            let asset = FirmwareCatalog.mzMixPowerPanelV17
+            return Description(
+                title: asset.label,
+                message: "\(asset.fileName)\nsize \(asset.size)\n\nMZ MIX 2024 的 TFT 电压/电流/功率面板（上游 2.8.5）。"
             )
         case .mz3TftEgg:
             let asset = FirmwareCatalog.mz3TftEgg
@@ -1166,6 +1225,8 @@ enum WriteKind {
             return try FirmwareCatalog.load(asset)
         case .mz3SpeedToggleFirmware:
             return try FirmwareCatalog.load(FirmwareCatalog.mz3SpeedToggle)
+        case .tftPowerPanel:
+            return try FirmwareCatalog.load(FirmwareCatalog.mzMixPowerPanelV17)
         case .mz3TftEgg:
             return try FirmwareCatalog.load(FirmwareCatalog.mz3TftEgg)
         case .lightingFirmware:

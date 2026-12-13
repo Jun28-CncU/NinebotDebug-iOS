@@ -685,6 +685,26 @@ final class VehicleBLEClient: NSObject {
         return Mz3SpeedToggle(unlocked: unlocked, raw: raw)
     }
 
+    // MARK: - 显示修复（F7）
+
+    func readDisplayCap() async throws -> Bool {
+        let reply = try await performRequest(initial: false, timeout: 5,
+                                             predicate: { DisplayCap.isReply($0) },
+                                             teardownOnTimeout: false) {
+            try self.sendEncryptedRequest(DisplayCap.readRequest())
+        }
+        return try DisplayCap.enabled(from: reply)
+    }
+
+    func setDisplayCap(_ enabled: Bool) async throws -> Bool {
+        let reply = try await performRequest(initial: false, timeout: 5,
+                                             predicate: { DisplayCap.isReply($0) },
+                                             teardownOnTimeout: false) {
+            try self.sendEncryptedRequest(DisplayCap.setRequest(enabled))
+        }
+        return try DisplayCap.enabled(from: reply)
+    }
+
     // MARK: - OTA
 
     func writeDIS(

@@ -24,6 +24,12 @@ struct RootView: View {
                 }
                 lightSection
                 if model.profile == .mzmix2024 {
+                    Button {
+                        model.requestWrite(.tftPowerPanel)
+                    } label: {
+                        writeLabel("TFT 功率面板 v17", FirmwareCatalog.mzMixPowerPanelV17.fileName, symbol: "gauge.with.dots.needle.67percent")
+                    }
+                    .disabled(!canWrite)
                     throttleLightSection
                     extraSection
                 }
@@ -343,7 +349,7 @@ struct RootView: View {
                     Button {
                         model.requestWrite(.lightingFirmware)
                     } label: {
-                        writeLabel("写入灯效固件 v7", "DIS v601 专用，刷完才有灯光设置", symbol: "lightbulb.led")
+                        writeLabel("写入灯效固件 v12", "DIS v601 专用，刷完才有灯光设置", symbol: "lightbulb.led")
                     }
                     .disabled(!canWrite)
                 }
@@ -636,7 +642,7 @@ struct RootView: View {
             Text("灯光 · 油门爆闪")
         } footer: {
             Text(model.authenticated
-                 ? "需要先刷「灯效固件 v7」。松开点与全油门点必须不同才能启用；写入后请断电重启仪表。"
+                 ? "需要先刷「灯效固件 v12」。松开点与全油门点必须不同才能启用；写入后请断电重启仪表。"
                  : "连接并认证后才能读取或写入油门设置。")
         }
     }
@@ -669,6 +675,25 @@ struct RootView: View {
                 .buttonStyle(.borderless)
             }
 
+            DisclosureGroup("仪表显示修复（F7）") {
+                LabeledContent("状态") {
+                    Text(model.displayCapEnabled.map { $0 ? "已开启（不限 25 km/h）" : "已关闭" } ?? "未读取")
+                        .font(.caption.monospaced())
+                        .foregroundStyle(.secondary)
+                }
+                HStack(spacing: 18) {
+                    Button("读取") { model.readDisplayCap() }
+                    Button("开启") { model.setDisplayCap(true) }
+                    Button("关闭") { model.setDisplayCap(false) }
+                    Spacer()
+                }
+                .buttonStyle(.borderless)
+                .disabled(!model.authenticated)
+                Text("仅改内存，仪表重启后恢复关闭。")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+
             DisclosureGroup("功率诊断") {
                 Button("读取功率快照") { model.readPowerDiagnostic() }
                 if let sample = model.powerSample {
@@ -694,10 +719,39 @@ struct RootView: View {
                         .foregroundStyle(.secondary)
                         .frame(width: 38, alignment: .trailing)
                 }
-                ColorPicker("颜色", selection: Binding(
-                    get: { model.powerPeakSettings.color },
-                    set: { model.setPowerPeakColor($0) }
-                ), supportsOpacity: false)
+                Picker("灯效", selection: Binding(
+                    get: { model.powerPeakSettings.mode },
+                    set: { model.setPowerPeakMode($0) }
+                )) {
+                    ForEach(0...4, id: \.self) { m in
+                        Text(LightingProtocol.modeName(m)).tag(m)
+                    }
+                }
+                if LightingProtocol.supportsColor(model.powerPeakSettings.mode) {
+                    ColorPicker("主色", selection: Binding(
+                        get: { model.powerPeakSettings.color },
+                        set: { model.setPowerPeakColor($0) }
+                    ), supportsOpacity: false)
+                }
+                if LightingProtocol.supportsSecondColor(model.powerPeakSettings.mode) {
+                    ColorPicker("第二色", selection: Binding(
+                        get: { model.powerPeakSettings.secondColor },
+                        set: { model.setPowerPeakSecondColor($0) }
+                    ), supportsOpacity: false)
+                }
+                if LightingProtocol.supportsStrobeHz(model.powerPeakSettings.mode) {
+                    HStack {
+                        Text("频率").font(.caption2)
+                        Slider(value: Binding(
+                            get: { Double(model.powerPeakSettings.strobeHz) },
+                            set: { model.setPowerPeakStrobeHz(Int($0.rounded())) }
+                        ), in: 1...10, step: 1)
+                        Text("\(model.powerPeakSettings.strobeHz) Hz")
+                            .font(.caption2.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                            .frame(width: 44, alignment: .trailing)
+                    }
+                }
                 HStack(spacing: 18) {
                     Button("读取") { model.readPowerPeak() }
                     Button("写入") { model.writePowerPeak() }
@@ -720,77 +774,53 @@ struct RootView: View {
 
     private func zoneEditor(zone: Int, title: String) -> some View {
         let state = model.lighting.state(zone)
-        return VStack(alignment: .leading, spacing: 6) {
-            Picker(title, selection: Binding(
-                get: { state.mode },
-                set: { model.setLightingMode(zone: zone, mode: $0) }
-            )) {
-                Text("单色").tag(0)
-                Text("爆闪").tag(1)
-                Text("呼吸").tag(2)
-            }
-            .pickerStyle(.segmented)
-            ColorPicker("颜色", selection: Binding(
-                get: { state.color },
-                set: { model.setLightingColor(zone: zone, color: $0) }
-            ), supportsOpacity: false)
-        }
-        .padding(.vertical, 2)
-    }
-
-    private var mz3Section: some View {
-        Section {
-            Button {
-                model.readMz3Speed()
-            } label: {
-                Label {
-                    HStack {
-                        Text("读取速度显示状态")
-                        Spacer()
-                        if let toggle = model.mz3Toggle {
-                            Text(toggle.unlocked ? "已解锁" : "已锁定")
-                                .foregroundStyle(toggle.unlocked ? .green : .secondary)
-                        }
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text(title).font(.caption).foregroundStyle(.secondary)
+                Spacer()
+                Picker("", selection: Binding(
+                    get: { state.mode },
+                    set: { model.setLightingMode(zone: zone, mode: $0) }
+                )) {
+                    ForEach(0...4, id: \.self) { mode in
+                        Text(LightingProtocol.modeName(mode)).tag(mode)
                     }
-                } icon: {
-                    IconTile(symbol: "speedometer")
+                }
+                .labelsHidden()
+                .pickerStyle(.menu)
+            }
+
+            if LightingProtocol.supportsColor(state.mode) {
+                ColorPicker("主色", selection: Binding(
+                    get: { state.color },
+                    set: { model.setLightingColor(zone: zone, color: $0) }
+                ), supportsOpacity: false)
+            } else {
+                Text("彩虹模式不需要选色").font(.caption2).foregroundStyle(.secondary)
+            }
+
+            if LightingProtocol.supportsSecondColor(state.mode) {
+                ColorPicker("第二色", selection: Binding(
+                    get: { state.secondColor },
+                    set: { model.setLightingSecondColor(zone: zone, color: $0) }
+                ), supportsOpacity: false)
+            }
+
+            if LightingProtocol.supportsStrobeHz(state.mode) {
+                HStack {
+                    Text("频率").font(.caption2)
+                    Slider(value: Binding(
+                        get: { Double(state.strobeHz) },
+                        set: { model.setLightingStrobeHz(zone: zone, hz: Int($0.rounded())) }
+                    ), in: 1...10, step: 1)
+                    Text("\(state.strobeHz) Hz")
+                        .font(.caption2.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                        .frame(width: 44, alignment: .trailing)
                 }
             }
-            .disabled(model.extraBusy)
-
-            Button {
-                model.setMz3Speed(!(model.mz3Toggle?.unlocked ?? false))
-            } label: {
-                Label {
-                    Text(model.mz3Toggle?.unlocked == true ? "切换为锁定" : "切换为解锁")
-                } icon: {
-                    IconTile(symbol: "arrow.triangle.2.circlepath")
-                }
-            }
-            .disabled(model.extraBusy)
-
-            Button {
-                model.requestWrite(.mz3SpeedToggleFirmware)
-            } label: {
-                writeLabel("写入可控速度显示固件",
-                           FirmwareCatalog.mz3SpeedToggle.fileName,
-                           symbol: "arrow.down.doc")
-            }
-            .disabled(!canWrite)
-
-            Button {
-                model.requestWrite(.mz3TftEgg)
-            } label: {
-                writeLabel("写入 TFT 彩蛋版 v607",
-                           FirmwareCatalog.mz3TftEgg.fileName,
-                           symbol: "sparkles")
-            }
-            .disabled(!canWrite)
-        } header: {
-            Text("MZ3 速度显示 · 0xFE")
-        } footer: {
-            Text("先刷「可控速度显示固件」，再用开关切换。切换后回读校验，参数不一致会提示。")
         }
+        .padding(.vertical, 4)
     }
 
     private var batterySection: some View {
@@ -933,7 +963,7 @@ struct RootView: View {
 
     private var aboutSection: some View {
         Section {
-            LabeledContent("版本", value: "2.8.4")
+            LabeledContent("版本", value: "2.8.5")
             Picker("外观", selection: Binding(
                 get: { model.appearance },
                 set: { model.appearance = $0; model.persistAppearance() }
@@ -996,7 +1026,7 @@ struct RootView: View {
         } header: {
             Text("关于")
         } footer: {
-            Text("基于上游 Android 2.8.4 的 SwiftUI + CoreBluetooth 移植。固件写入有风险，请确认车型与固件包匹配。")
+            Text("基于上游 Android 2.8.5 的 SwiftUI + CoreBluetooth 移植。固件写入有风险，请确认车型与固件包匹配。")
         }
     }
 
