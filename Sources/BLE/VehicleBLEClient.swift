@@ -442,6 +442,15 @@ final class VehicleBLEClient: NSObject {
         }
     }
 
+    /// 通用收发：发送一帧明文并等待匹配的回应（用于 BFG 计量模块寄存器）
+    func sendPlain(_ plain: Data, timeout: Double = 4,
+                   match: @escaping (Data) -> Bool) async throws -> Data {
+        try await performRequest(initial: false, timeout: timeout,
+                                 predicate: match, teardownOnTimeout: false) {
+            try self.sendEncryptedRequest(plain)
+        }
+    }
+
     // MARK: - 共享会话（给 BFG 校准复用同一条连接与同一个加密会话）
 
     /// 复用已有会话收发；调用方负责协议时序与超时

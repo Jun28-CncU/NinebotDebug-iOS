@@ -86,6 +86,12 @@ final class AppModel: ObservableObject {
     @Published var emergencyLastTrigger: Date?
     @Published var emergencyMinRaw: Int?
     @Published var emergencySamples = 0
+    // 电池容量（BFG 计量模块 0x10 / 寄存器 0x00）
+    @Published var batteryVoltage = 72
+    @Published var batteryCapacityAh = 20.0
+    @Published var batteryProfile: Int?
+    @Published var batteryBusy = false
+    @Published var batteryOriginal: Int?
     private var emergencyTask: Task<Void, Never>?
     private var emergencyFlashing = false
     private var emergencyCooldownUntil: Date?
@@ -861,6 +867,105 @@ final class AppModel: ObservableObject {
                 alert = AlertState(title: "切换失败", message: error.localizedDescription)
             }
         }
+    }
+
+    // MARK: - 电池容量（BFG 计量模块）
+
+    private static let bfgReadProfile = Data([0x5A, 0xA5, 0x01, 0x3E, 0x10, 0x01, 0x00, 0x02])
+
+    private func bfgProfileByte(voltage: Int, ah: Double) -> Int? {
+        let code = BfgProfileCatalog.voltageCode(voltage)
+        for index in 0...0xF {
+            let value = (index << 4) | code
+            if abs(Double(BfgProfileCatalog.expectedCore(value)) / 1000.0 - ah) < 0.01 {
+                return value
+            }
+        }
+        return nil
+    }
+
+    func readBatteryCapacity() {
+        guard authenticated, !batteryBusy else { return }
+        batteryBusy = true
+        Task {
+            defer { batteryBusy = false }
+            do {
+                let reply = try await client.sendPlain(Self.bfgReadProfile) { frame in
+                    frame.count >= 8 && frame[3] == 0x10 && frame[5] == 0x04 && frame[6] == 0x00
+                }
+                let raw = Int(reply[7])
+                batteryProfile = raw
+                batteryOriginal = raw
+                batteryVoltage = BfgProfileCatalog.nominalVoltage(raw)
+                let ah = Double(BfgProfileCatalog.expectedCore(raw)) / 1000.0
+                if ah > 0 { batteryCapacityAh = ah }
+                status = "电池容量：\(batteryVoltage)V · \(String(format: "%.1f", ah))Ah（0x\(String(format: "%02X", raw))）"
+                appendLog("[BFG] 读取 Profile=0x\(String(format: "%02X", raw)) → \(batteryVoltage)V \(String(format: "%.1f", ah))Ah")
+            } catch {
+                status = error.localizedDescription
+                appendLog("[BFG] 读取失败：\(error.localizedDescription)")
+            }
+        }
+    }
+
+    func confirmBatteryWrite() {
+        guard let target = bfgProfileByte(voltage: batteryVoltage, ah: batteryCapacityAh) else {
+            alert = AlertState(title: "组合无效", message: "该电压下没有对应的容量档。")
+            return
+        }
+        confirm = ConfirmState(
+            title: "写入电池容量",
+            message: "将写入 \(batteryVoltage)V · \(String(format: "%.1f", batteryCapacityAh))Ah（0x\(String(format: "%02X", target))）。\n\n档位与电池实际容量不符会让电量、续航与充电指示失真。确认继续？",
+            confirmLabel: "写入",
+            destructive: false,
+            onConfirm: { self.writeBatteryCapacity() }
+        )
+    }
+
+    func writeBatteryCapacity() {
+        guard authenticated, !batteryBusy else { return }
+        guard let target = bfgProfileByte(voltage: batteryVoltage, ah: batteryCapacityAh) else {
+            alert = AlertState(title: "组合无效", message: "该电压下没有对应的容量档。")
+            return
+        }
+        batteryBusy = true
+        Task {
+            defer { batteryBusy = false }
+            do {
+                var frame = Data([0x5A, 0xA5, 0x01, 0x3E, 0x10, 0x02, 0x00])
+                frame.append(UInt8(target))
+                _ = try await client.sendPlain(frame, match: { f in
+                    f.count >= 7 && f[3] == 0x10 && f[5] == 0x05
+                })
+                appendLog("[BFG] 写入 Profile=0x\(String(format: "%02X", target))，回读校验…")
+                try? await Task.sleep(nanoseconds: 150_000_000)
+                let reply = try await client.sendPlain(Self.bfgReadProfile) { f in
+                    f.count >= 8 && f[3] == 0x10 && f[5] == 0x04 && f[6] == 0x00
+                }
+                let raw = Int(reply[7])
+                batteryProfile = raw
+                if raw == target {
+                    status = "电池容量已写入并校验通过"
+                    appendLog("[BFG] 回读一致：0x\(String(format: "%02X", raw))")
+                } else {
+                    alert = AlertState(title: "校验不一致",
+                                       message: "写入 0x\(String(format: "%02X", target))，回读 0x\(String(format: "%02X", raw))。可能该板型不接受这一档。")
+                }
+            } catch {
+                status = error.localizedDescription
+                alert = AlertState(title: "写入失败", message: error.localizedDescription)
+            }
+        }
+    }
+
+    func restoreBatteryCapacity() {
+        guard let original = batteryOriginal else {
+            alert = AlertState(title: "没有可恢复的值", message: "先点一次「读取」。")
+            return
+        }
+        batteryVoltage = BfgProfileCatalog.nominalVoltage(original)
+        batteryCapacityAh = Double(BfgProfileCatalog.expectedCore(original)) / 1000.0
+        writeBatteryCapacity()
     }
 
     // MARK: - 紧急制动双闪

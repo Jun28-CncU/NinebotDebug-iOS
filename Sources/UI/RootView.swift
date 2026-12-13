@@ -31,7 +31,7 @@ struct RootView: View {
                 if model.busy || !model.stage.isEmpty {
                     progressSection
                 }
-                bfgSection
+                batterySection
                 logSection
                 aboutSection
             }
@@ -850,33 +850,46 @@ struct RootView: View {
         }
     }
 
-    private var bfgSection: some View {
+    private var batterySection: some View {
         Section {
-            Button {
-                // 已认证时把这条会话借给 BFG，不再断开重连
-                showBFG = true
-            } label: {
-                Label {
-                    HStack {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("电量校准（BFG）")
-                            Text("读取/校准电池参数，含写入前的备份与复核")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                        Spacer()
-                        Image(systemName: "chevron.right")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(.tertiary)
-                    }
-                } icon: {
-                    IconTile(symbol: "battery.100.bolt")
+            if let profile = model.batteryProfile {
+                LabeledContent("当前") {
+                    Text("\(model.batteryVoltage)V · \(String(format: "%.1f", Double(BfgProfileCatalog.expectedCore(profile)) / 1000))Ah (0x\(String(format: "%02X", profile)))")
+                        .font(.caption.monospaced())
+                        .foregroundStyle(.secondary)
+                }
+            } else {
+                Text("尚未读取")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            Picker("电压", selection: $model.batteryVoltage) {
+                Text("72V").tag(72)
+                Text("60V").tag(60)
+                Text("48V").tag(48)
+            }
+
+            Picker("容量档", selection: $model.batteryCapacityAh) {
+                ForEach(BfgProfileCatalog.capacities(forVoltage: model.batteryVoltage), id: \.self) { ah in
+                    Text(String(format: "%.1f Ah · %.0f mAh", ah, ah * 1000)).tag(ah)
                 }
             }
+
+            HStack(spacing: 16) {
+                Button("读取") { model.readBatteryCapacity() }
+                Button("恢复") { model.restoreBatteryCapacity() }
+                Spacer()
+                Button("写入") { model.confirmBatteryWrite() }
+                    .fontWeight(.semibold)
+            }
+            .disabled(!model.authenticated || model.batteryBusy)
         } header: {
-            Text("电量校准")
+            Text("电池容量")
         } footer: {
-            Text("打开时会先断开当前连接，避免同一台车被两条链路同时占用。")
+            Text(model.authenticated
+                 ? "改写计量模块的容量档与电压档。写错会让电量、续航与充电指示失真，写入前会自动保存读取值用于「恢复」。"
+                 : "连接并认证后可读取或写入。")
         }
     }
 
