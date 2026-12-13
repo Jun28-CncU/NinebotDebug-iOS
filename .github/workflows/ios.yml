@@ -67,7 +67,7 @@ jobs:
           xcodebuild \
             -project NinebotDebug.xcodeproj \
             -scheme NinebotDebug \
-            -configuration Release \
+            -configuration Debug \
             -sdk iphoneos \
             -derivedDataPath build \
             MARKETING_VERSION="${MARKETING_VERSION:-2.8.4}" \
@@ -79,7 +79,7 @@ jobs:
 
       - name: Package Payload
         run: |
-          APP="build/Build/Products/Release-iphoneos/NinebotDebug.app"
+          APP="build/Build/Products/Debug-iphoneos/NinebotDebug.app"
           test -d "$APP"
           rm -rf Payload NinebotDebug-unsigned.ipa
           mkdir -p Payload
