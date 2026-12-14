@@ -95,7 +95,7 @@ final class AppModel: ObservableObject {
     @Published var debugIndex = "00"
     @Published var lastDeviceID: UUID?
     @Published var lastDeviceName = ""
-    @Published var profile: FirmwareProfile = .untested
+    @Published var profile: FirmwareProfile = .mzmix2024
 
     // 固件
     @Published var customDIS: CustomFirmware?
@@ -279,7 +279,7 @@ final class AppModel: ObservableObject {
         let code = String(serial.prefix(4)).uppercased()
         let target: FirmwareProfile?
         switch code {
-        case "0WDA": target = .untested
+        case "0WDA": target = .mzmix2024
         case "4LDA", "4LDB": target = .mz3_30
         case "36DC": target = .fz330
         case "0MDA": target = .cz90
@@ -409,8 +409,6 @@ final class AppModel: ObservableObject {
         let assets = [
             FirmwareCatalog.stock(for: profile),
             FirmwareCatalog.speed(for: profile),
-            FirmwareCatalog.voltage(for: profile, stock: true),
-            FirmwareCatalog.voltage(for: profile, stock: false),
             FirmwareCatalog.rescue(for: profile),
             FirmwareCatalog.tft(for: profile),
         ].compactMap { $0 }
@@ -1184,8 +1182,6 @@ final class AppModel: ObservableObject {
 enum WriteKind {
     case disStock
     case disSpeed
-    case disVoltageStock
-    case disVoltageUnlock
     case disRescue
     case lightingFirmware
     case mz3SpeedToggleFirmware
@@ -1199,8 +1195,6 @@ enum WriteKind {
         switch self {
         case .disStock: return "DIS 原厂"
         case .disSpeed: return "DIS 显示解锁"
-        case .disVoltageStock: return "DIS 原厂 + 时间电压"
-        case .disVoltageUnlock: return "DIS 显示解锁 + 时间电压"
         case .disRescue: return "DIS F2Z 救砖"
         case .lightingFirmware: return "灯效固件 v13"
         case .mz3SpeedToggleFirmware: return "MZ3 可控速度显示固件"
@@ -1230,11 +1224,6 @@ enum WriteKind {
                 message: "\(asset.fileName)\nsize \(asset.size)\n\(asset.thirdParty ? "⚠️ 第三方用户上传固件，请自行确认来源。\n" : "")"
                     + "只改写显示/限速相关数据，需自行承担合规与安全风险。"
             )
-        case .disVoltageStock, .disVoltageUnlock:
-            let stock = (self == .disVoltageStock)
-            let asset = FirmwareCatalog.voltage(for: profile, stock: stock)
-            return Description(title: asset?.label ?? "时间电压固件",
-                               message: "\(asset?.fileName ?? "")\n\nV1 使用原电压源 0xB1；V2 使用与保护板一致的 0x33。")
         case .mz3SpeedToggleFirmware:
             let asset = FirmwareCatalog.mz3SpeedToggle
             return Description(
@@ -1282,16 +1271,6 @@ enum WriteKind {
         switch self {
         case .disStock: return try FirmwareCatalog.load(FirmwareCatalog.stock(for: profile))
         case .disSpeed: return try FirmwareCatalog.load(FirmwareCatalog.speed(for: profile))
-        case .disVoltageStock:
-            guard let asset = FirmwareCatalog.voltage(for: profile, stock: true) else {
-                throw BLEError.message("当前型号没有时间电压固件")
-            }
-            return try FirmwareCatalog.load(asset)
-        case .disVoltageUnlock:
-            guard let asset = FirmwareCatalog.voltage(for: profile, stock: false) else {
-                throw BLEError.message("当前型号没有时间电压固件")
-            }
-            return try FirmwareCatalog.load(asset)
         case .mz3SpeedToggleFirmware:
             return try FirmwareCatalog.load(FirmwareCatalog.mz3SpeedToggle)
         case .tftPowerPanel:

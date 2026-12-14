@@ -356,31 +356,11 @@ struct RootView: View {
                     .disabled(!canWrite)
                 }
 
-                if model.profile == .f2z110max {
+                if model.profile == .f2z110 {
                     Button {
                         model.requestWrite(.disRescue)
                     } label: {
                         writeLabel("F2Z 救砖固件", "MZ2024 兼容层，仅限被引导层拒绝时", symbol: "bandage")
-                    }
-                    .disabled(!canWrite)
-                }
-
-                if model.profile.hasVoltageOptions {
-                    Button {
-                        model.requestWrite(.disVoltageStock)
-                    } label: {
-                        writeLabel("原厂 + 时间电压",
-                                   FirmwareCatalog.voltage(for: model.profile, stock: true)?.fileName,
-                                   symbol: "clock")
-                    }
-                    .disabled(!canWrite)
-
-                    Button {
-                        model.requestWrite(.disVoltageUnlock)
-                    } label: {
-                        writeLabel("显示解锁 + 时间电压",
-                                   FirmwareCatalog.voltage(for: model.profile, stock: false)?.fileName,
-                                   symbol: "clock.badge.checkmark")
                     }
                     .disabled(!canWrite)
                 }

@@ -2,7 +2,6 @@ import Foundation
 
 enum FirmwareProfile: String, CaseIterable, Identifiable {
     case mzmix2024 = "MZMIX2024"
-    case untested = "未测试固件"
     case mz3_30 = "MZ3 30"
     case fz330 = "FZ330"
     case mmax2 = "Mmax2 110P"
@@ -18,16 +17,14 @@ enum FirmwareProfile: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
-    var isMzMix: Bool { self == .mzmix2024 || self == .untested }
-    var hasVoltageOptions: Bool { isMzMix }
+    var isMzMix: Bool { self == .mzmix2024 }
     /// 2.7.9 起：TFT v342 属于 F2z 110；F2z 110 Max 没有 TFT，也没有救砖包。
-    var hasTFT: Bool { isMzMix || self == .f2z110 || self == .mz3_30 || self == .fz330 || self == .mzmax2025 }
+    var hasTFT: Bool { isMzMix || self == .f2z110 || self == .mz3_30 || self == .fz330 || self == .mzmax2025 || self == .fz3_110 }
     var hasRescue: Bool { self == .f2z110 }
 
     var subtitle: String {
         switch self {
         case .mzmix2024: return "原电压源 0xB1"
-        case .untested: return "修正电压源 0x33"
         case .mz3_30: return "Mz3 30 v2.37.8412"
         case .fz330: return "FZ330 DIS 61358"
         case .mmax2: return "Mmax2 110P v6.4.1"
@@ -90,33 +87,9 @@ enum FirmwareCatalog {
         size: 385_024, label: "DIS 显示解锁（仅速度显示）", thirdParty: false
     )
 
-    static let disVoltageV1Stock = FirmwareAsset(
-        fileName: "DIS_WMDLB25FKA0960_v601_time_voltage_v1_blueEncrypt.bin",
-        sha256: "406b2d3bc67ca73159d2308975d3db827d80671427859fbf133c3147034d803a",
-        plainSha256: "9aa341a9da2ad982af97ee574d219bfd71d76d89e498016ea288f3c3dbe82025",
-        size: 385_024, label: "DIS 原厂 + 时间电压 V1 (0xB1)", thirdParty: false
-    )
 
-    static let disVoltageV1Unlock = FirmwareAsset(
-        fileName: "DIS_WMDLB25FKA0960_v601_display_full_v4_time_voltage_v1_blueEncrypt.bin",
-        sha256: "aa3f4c55aab061a9b5f76fc685369572c4e5a19d352325501c93997c66763260",
-        plainSha256: "6a6cc8a852b7959f9f6ada828641afa406365bf18e94f5efa198638ed70abbeb",
-        size: 385_024, label: "DIS 显示解锁 + 时间电压 V1 (0xB1)", thirdParty: false
-    )
 
-    static let disVoltageV2Stock = FirmwareAsset(
-        fileName: "DIS_WMDLB25FKA0960_v601_time_voltage_v2_index33_blueEncrypt.bin",
-        sha256: "9374be930b5c176270a3c2e0001a9fbfe8b1ac5095c890a1db170822beaf23e5",
-        plainSha256: "694c07c14b518a4bf36f9e720b4e91ba0ca3ee85608e534bb99d08851180c1a1",
-        size: 385_024, label: "DIS 原厂 + 时间电压 V2 (0x33)", thirdParty: false
-    )
 
-    static let disVoltageV2Unlock = FirmwareAsset(
-        fileName: "DIS_WMDLB25FKA0960_v601_display_full_v4_time_voltage_v2_index33_blueEncrypt.bin",
-        sha256: "eefcb3c7a4a13f295e041a79b0ff09ac0cc434e37a0f8db7102446c5ae1c74dc",
-        plainSha256: "8a7cc4de8352f989c5a84067be8aa65d5ee87bb904350d085289289fac5c1ac0",
-        size: 385_024, label: "DIS 显示解锁 + 时间电压 V2 (0x33)", thirdParty: false
-    )
 
     // MARK: FZ330（上游 2.8.0）
 
@@ -348,13 +321,13 @@ enum FirmwareCatalog {
 
     static func stock(for profile: FirmwareProfile) -> FirmwareAsset {
         switch profile {
-        case .mzmix2024, .untested: return disStock
+        case .mzmix2024: return disStock
         case .mz3_30: return mz3Original
         case .fz330: return fz330Stock
         case .cz90: return cz90Stock
         case .fz3_110: return fz3Stock
         case .mmax110mk2: return mmax110Mk2Stock
-        case .mzmax2025: return mzmax2025Candidate
+        case .mzmax2025: return mzmix25Stock
         case .nzmix: return nzmixStock
         case .f90m: return f90mSpeed
         case .mmax2: return mmax2Stock
@@ -366,7 +339,7 @@ enum FirmwareCatalog {
 
     static func speed(for profile: FirmwareProfile) -> FirmwareAsset {
         switch profile {
-        case .mzmix2024, .untested: return disSpeed
+        case .mzmix2024: return disSpeed
         case .mz3_30: return mz3Speed
         case .fz330: return fz330Speed
         case .cz90: return cz90Speed
@@ -382,17 +355,10 @@ enum FirmwareCatalog {
         }
     }
 
-    static func voltage(for profile: FirmwareProfile, stock: Bool) -> FirmwareAsset? {
-        switch profile {
-        case .mzmix2024: return stock ? disVoltageV1Stock : disVoltageV1Unlock
-        case .untested: return stock ? disVoltageV2Stock : disVoltageV2Unlock
-        default: return nil
-        }
-    }
 
     static func tft(for profile: FirmwareProfile) -> FirmwareAsset? {
         if profile == .f2z110 { return f2zTft }
-        if profile == .mz3_30 || profile == .fz330 || profile == .mzmax2025 { return mz3TftStock }
+        if profile == .mz3_30 || profile == .fz330 || profile == .mzmax2025 || profile == .fz3_110 { return mz3TftStock }
         return profile.isMzMix ? tftStock : nil
     }
 
@@ -414,8 +380,6 @@ enum FirmwareCatalog {
         let candidates: [FirmwareAsset?] = [
             profile.hasStock ? stock(for: profile) : nil,
             profile.hasSpeed ? speed(for: profile) : nil,
-            voltage(for: profile, stock: true),
-            voltage(for: profile, stock: false),
             rescue(for: profile),
             tft(for: profile),
         ]

@@ -31,8 +31,6 @@ enum FirmwareDiff {
         var variants: [(String, FirmwareAsset)] = []
         let speed = FirmwareCatalog.speed(for: profile)
         if speed.fileName != baseAsset.fileName { variants.append(("显示解锁", speed)) }
-        if let v = FirmwareCatalog.voltage(for: profile, stock: true) { variants.append(("原厂 + 时间电压", v)) }
-        if let v = FirmwareCatalog.voltage(for: profile, stock: false) { variants.append(("显示解锁 + 时间电压", v)) }
         if let v = FirmwareCatalog.rescue(for: profile) { variants.append(("救砖包", v)) }
         if let v = FirmwareCatalog.tft(for: profile) { variants.append(("TFT", v)) }
 
