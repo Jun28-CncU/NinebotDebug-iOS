@@ -26,8 +26,8 @@
           "version": "2.8.7.103",
           "buildVersion": "103",
           "date": "2026-12-14",
-          "downloadURL": "https://github.com/Jun28-CncU/NinebotDebug-iOS/releases/latest/download/No.9%E8%B0%83%E8%AF%95.ipa",
-          "size": 19914958,
+          "downloadURL": "https://github.com/Jun28-CncU/NinebotDebug-iOS/releases/latest/download/No.9.ipa",
+          "size": 19646728,
           "minOSVersion": "16.0"
         }
       ],
@@ -40,8 +40,8 @@
       "version": "2.8.7.103",
       "versionDate": "2026-12-14",
       "versionDescription": "首次发布：协议自检闸门、直连上次设备、新图标。",
-      "downloadURL": "https://github.com/Jun28-CncU/NinebotDebug-iOS/releases/latest/download/No.9%E8%B0%83%E8%AF%95.ipa",
-      "size": 19914958,
+      "downloadURL": "https://github.com/Jun28-CncU/NinebotDebug-iOS/releases/latest/download/No.9.ipa",
+      "size": 19646728,
       "minOSVersion": "16.0",
       "buildVersion": "103"
     }
