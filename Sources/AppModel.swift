@@ -524,12 +524,11 @@ final class AppModel: ObservableObject {
                 status = "固件写入完成"
                 appendLog("===== 写入完成 =====")
                 // F7 只存在仪表 RAM，刷写重启后会自动回到「已关闭」；
-                // 如果刷之前是开启的，记下来，等重新认证后自动补发一次
-                if displayCapEnabled == true {
-                    pendingDisplayCapRestore = true
-                    displayCapEnabled = nil
-                    appendLog("[F7] 刷写前显示修复为开启，重新连接后自动恢复")
-                }
+                // 实测刷完 v13 后速度又会卡在 25，所以无论刷之前是什么状态，
+                // 刷完重连后都主动补发一次 F7 开启（不支持 F7 的固件会静默失败）。
+                pendingDisplayCapRestore = true
+                displayCapEnabled = nil
+                appendLog("[F7] 已安排：重连后自动开启显示修复（解除 25 km/h 上限）")
             } catch {
                 stage = "写入失败"
                 UINotificationFeedbackGenerator().notificationOccurred(.error)
