@@ -488,6 +488,12 @@ final class AppModel: ObservableObject {
                 UIApplication.shared.isIdleTimerDisabled = false
             }
             do {
+                // 刷写会重启仪表，RAM 里的 F7 状态会清零。
+                // 写入前先悄悄读一次当前 F7，若为开启则记下来，重连后自动恢复。
+                if displayCapEnabled == nil, authenticated {
+                    displayCapEnabled = try? await client.readDisplayCap()
+                }
+
                 let firmware = try kind.loadData(profile: profile,
                                                  customDIS: customDIS,
                                                  customTFT: customTFT)
