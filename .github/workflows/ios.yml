@@ -73,16 +73,16 @@ jobs:
         run: |
           APP="build/Build/Products/Release-iphoneos/NinebotDebug.app"
           test -d "$APP"
-          rm -rf Payload NinebotDebug-unsigned.ipa
+          rm -rf Payload Ninebot.ipa
           mkdir -p Payload
           cp -R "$APP" Payload/
-          zip -qry NinebotDebug-unsigned.ipa Payload
-          ls -lh NinebotDebug-unsigned.ipa
+          zip -qry Ninebot.ipa Payload
+          ls -lh Ninebot.ipa
 
       - uses: actions/upload-artifact@v4
         with:
-          name: NinebotDebug-unsigned-ipa
-          path: NinebotDebug-unsigned.ipa
+          name: Ninebot-ipa
+          path: Ninebot.ipa
           retention-days: 30
 
       - name: Publish release
@@ -92,14 +92,14 @@ jobs:
           tag: v${{ env.MARKETING_VERSION }}
           name: No.9调试 ${{ env.MARKETING_VERSION }}
           body: "自动构建的未签名 IPA。安装需要自行签名（Sideloadly / AltStore / ESign）。写入固件有风险，请先跑协议自检。"
-          artifacts: NinebotDebug-unsigned.ipa
+          artifacts: Ninebot.ipa
           token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Refresh AltStore source
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
           set -euo pipefail
-          SIZE=$(wc -c < NinebotDebug-unsigned.ipa | tr -d ' ')
+          SIZE=$(wc -c < Ninebot.ipa | tr -d ' ')
           VERSION="${MARKETING_VERSION}"
           python3 - "$SIZE" "$VERSION" "$GITHUB_RUN_NUMBER" <<'PY'
           import json, sys, datetime
