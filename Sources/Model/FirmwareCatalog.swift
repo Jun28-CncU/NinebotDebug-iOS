@@ -373,7 +373,7 @@ enum FirmwareCatalog {
         case .fz3_110: return fz3Speed
         case .mmax110mk2: return mmax110Mk2Stock
         case .mzmax2025: return mzmax2025Candidate
-        case .nzmix: return nzmixStock
+        case .nzmix: return nzmixDisplay
         case .f90m: return f90mSpeed
         case .mmax2: return mmax2Speed
         case .mzmix25: return mzmix25Speed
