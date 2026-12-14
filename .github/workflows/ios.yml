@@ -95,6 +95,22 @@ jobs:
           artifacts: No.9.ipa
           token: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Prune old releases (keep 5)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          # 只清理本工作流派生的 v<version>.<run> 标签，保留最近 5 个；latest 别名始终指向最新
+          gh release list --limit 60 --json tagName,createdAt \
+            --jq 'sort_by(.createdAt) | reverse | .[5:] | .[].tagName' \
+            | while read -r tag; do
+                case "$tag" in
+                  v2.*.*) echo "删除旧发行版 $tag"; gh release delete "$tag" --yes --cleanup-tag || true ;;
+                  *) echo "跳过 $tag" ;;
+                esac
+              done
+
       - name: Refresh AltStore source
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
