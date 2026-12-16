@@ -404,7 +404,12 @@ final class AppModel: ObservableObject {
         UserDefaults.standard.set(profile.rawValue, forKey: "ninebot.profile")
     }
 
-    func verifyProfile() {
+    private static var buildTag: String {
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
+    }
+
+    /// 校验当前方案的固件；同一构建号 + 同一方案的结果会缓存，避免每次启动/切方案都重算一遍
+    func verifyProfile(force: Bool = false) {
         let assets = [
             FirmwareCatalog.stock(for: profile),
             FirmwareCatalog.speed(for: profile),
@@ -412,8 +417,18 @@ final class AppModel: ObservableObject {
             FirmwareCatalog.tft(for: profile),
         ].compactMap { $0 }
 
+        let cacheKey = "ninebot.verify.\(Self.buildTag).\(profile.rawValue)"
+        if !force,
+           let data = UserDefaults.standard.data(forKey: cacheKey),
+           let saved = try? JSONDecoder().decode([String: String].self, from: data),
+           assets.allSatisfy({ saved[$0.fileName] == "OK" }) {
+            checks = saved
+            return
+        }
+
         checks = [:]
         for asset in assets { checks[asset.fileName] = "校验中…" }
+        let key = cacheKey
         Task {
             let results = await Task.detached(priority: .utility) { () -> [String: String] in
                 var output: [String: String] = [:]
@@ -427,7 +442,11 @@ final class AppModel: ObservableObject {
                 }
                 return output
             }.value
-            self.checks = results
+            if results.values.allSatisfy({ $0 == "OK" }),
+               let data = try? JSONEncoder().encode(results) {
+                UserDefaults.standard.set(data, forKey: key)
+            }
+            await MainActor.run { self.checks = results }
         }
     }
 

@@ -325,6 +325,7 @@ struct RootView: View {
                     IconTile(symbol: "shippingbox")
                 }
             }
+            .disabled(model.busy)
 
             if model.authenticated {
                 ForEach(firmwareRows, id: \.fileName) { asset in
@@ -339,7 +340,7 @@ struct RootView: View {
                     }
                 }
                 Button {
-                    model.verifyProfile()
+                    model.verifyProfile(force: true)
                 } label: {
                     Label {
                         Text("重新校验内置固件")
