@@ -155,38 +155,6 @@ enum LightingProtocol {
     }
 }
 
-// MARK: - P 档呼吸灯颜色（索引 F0）
-
-enum PBreathe {
-    static let index = 0xF0
-    static let defaultRed = 0xFF
-    static let defaultGreen = 0x69
-    static let defaultBlue = 0xB4
-
-    static func setRequest(red: Int, green: Int, blue: Int) -> Data {
-        frame([UInt8(red & 0xFF), UInt8(green & 0xFF), UInt8(blue & 0xFF), 0xA5])
-    }
-    static func resetRequest() -> Data { frame([0, 0, 0, 0]) }
-    static func readRequest() -> Data { frame([]) }
-
-    static func isReply(_ value: Data) -> Bool {
-        value.count == 11
-            && value.u8(0) == 0x5A && value.u8(1) == 0xA5 && value.u8(2) == 4
-            && value.u8(3) == LightingProtocol.boardId && value.u8(4) == LightingProtocol.btId
-            && value.u8(5) == LightingProtocol.ackCommand && value.u8(6) == index
-            && value.u8(10) == 0xA5
-    }
-
-    static func color(from value: Data) throws -> (Int, Int, Int) {
-        guard isReply(value) else { throw BLEError.message("P 档呼吸灯应答格式无效") }
-        return (value.u8(7), value.u8(8), value.u8(9))
-    }
-
-    private static func frame(_ payload: [UInt8]) -> Data {
-        Data([0x5A, 0xA5, UInt8(payload.count & 0xFF), UInt8(LightingProtocol.btId),
-              UInt8(LightingProtocol.boardId), UInt8(LightingProtocol.command), UInt8(index)] + payload)
-    }
-}
 
 // MARK: - 功率诊断（F4，只读）
 

@@ -76,7 +76,6 @@ final class AppModel: ObservableObject {
     @Published var lightingLoaded = false
     /// nil = 尚未检测；true = F1 灯效协议可用（已刷 v14）；false = 未刷/被覆盖
     @Published var lightingFirmwareReady: Bool?
-    @Published var pBreathe = (r: 255, g: 105, b: 180)
     @Published var powerSample: PowerDiagnostic.Sample?
     @Published var powerPeak: PowerPeak.Snapshot?
     @Published var extraBusy = false
@@ -832,30 +831,9 @@ final class AppModel: ObservableObject {
         }
     }
 
-    func setPBreatheColor(_ color: Color) {
-        pBreathe = (channel(color, 0), channel(color, 1), channel(color, 2))
-    }
 
-    func readPBreathe() {
-        runExtra("读取 P 档呼吸灯") {
-            let c = try await self.client.readPBreathe()
-            self.pBreathe = (c.0, c.1, c.2)
-        }
-    }
 
-    func writePBreathe() {
-        runExtra("写入 P 档呼吸灯") {
-            let c = try await self.client.writePBreathe(red: self.pBreathe.r, green: self.pBreathe.g, blue: self.pBreathe.b)
-            self.pBreathe = (c.0, c.1, c.2)
-        }
-    }
 
-    func resetPBreathe() {
-        runExtra("恢复默认 P 档呼吸灯") {
-            let c = try await self.client.resetPBreathe()
-            self.pBreathe = (c.0, c.1, c.2)
-        }
-    }
 
     func readPowerDiagnostic() {
         runExtra("读取功率") { self.powerSample = try await self.client.readPowerDiagnostic() }
