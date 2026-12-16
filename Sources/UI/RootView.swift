@@ -1016,7 +1016,6 @@ struct RootView: View {
     private var aboutSection: some View {
         Section {
             LabeledContent("版本", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.9.0")
-            Toggle("刷写后自动解除 25 km/h 上限", isOn: $model.autoDisplayCapAfterOTA)
             Picker("外观", selection: Binding(
                 get: { model.appearance },
                 set: { model.appearance = $0; model.persistAppearance() }
