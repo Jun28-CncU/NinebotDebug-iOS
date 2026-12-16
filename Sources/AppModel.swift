@@ -526,9 +526,14 @@ final class AppModel: ObservableObject {
                 // F7 只存在仪表 RAM，刷写重启后会自动回到「已关闭」；
                 // 实测刷完 v14 后速度又会卡在 25，所以无论刷之前是什么状态，
                 // 刷完重连后都主动补发一次 F7 开启（不支持 F7 的固件会静默失败）。
-                pendingDisplayCapRestore = true
-                displayCapEnabled = nil
-                appendLog("[F7] 已安排：重连后自动开启显示修复（解除 25 km/h 上限）")
+                if autoDisplayCapAfterOTA || displayCapEnabled == true {
+                    pendingDisplayCapRestore = true
+                    displayCapEnabled = nil
+                    appendLog("[F7] 已安排：重连后自动开启显示修复（解除 25 km/h 上限）")
+                } else {
+                    displayCapEnabled = nil
+                    appendLog("[F7] 刷写后自动解除上限已关闭，不自动开启")
+                }
             } catch {
                 stage = "写入失败"
                 UINotificationFeedbackGenerator().notificationOccurred(.error)
@@ -638,6 +643,11 @@ final class AppModel: ObservableObject {
 
     func writeThrottle() {
         guard authenticated, !throttleBusy else { return }
+        guard throttleLoaded else {
+            alert = AlertState(title: "请先读取油门设置",
+                               message: "不先读取就写入，会覆盖车端已有的阈值与校准值。先点「读取设置」。")
+            return
+        }
         if throttle.enabled && throttle.thresholdPercent >= 100 {
             alert = AlertState(title: "阈值 100% 不会触发",
                                message: "固件判断的是 raw*100 > 阈值*峰值，阈值 100% 时永远不成立。建议设 30–80%。")
@@ -665,6 +675,10 @@ final class AppModel: ObservableObject {
 
     func resetThrottle() {
         guard authenticated, !throttleBusy else { return }
+        guard throttleLoaded else {
+            alert = AlertState(title: "请先读取油门设置", message: "先点「读取设置」再决定是否恢复默认。")
+            return
+        }
         throttleBusy = true
         Task {
             defer { throttleBusy = false }
@@ -790,6 +804,11 @@ final class AppModel: ObservableObject {
     @Published var displayCapEnabled: Bool?
     /// 刷写前 F7 是开启状态时记下，仪表重启并重新认证后自动重新开启
     @Published var pendingDisplayCapRestore = false
+    /// 刷写后是否自动解除 25 km/h 上限（默认开；可在「关于」关闭）
+    @Published var autoDisplayCapAfterOTA: Bool =
+        UserDefaults.standard.object(forKey: "ninebot.autoDisplayCap") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(autoDisplayCapAfterOTA, forKey: "ninebot.autoDisplayCap") }
+    }
 
     /// 刷写后重新认证时，自动把 F7 显示修复恢复为开启
     func restoreDisplayCapIfNeeded() {
@@ -851,6 +870,11 @@ final class AppModel: ObservableObject {
     }
 
     func writePowerPeak() {
+        guard powerPeak != nil else {
+            alert = AlertState(title: "请先读取功率峰值",
+                               message: "不先读取就写入，会覆盖车端已有的阈值、灯效与颜色。先点「读取」。")
+            return
+        }
         runExtra("写入功率峰值设置") {
             self.powerPeak = try await self.client.writePowerPeak(self.powerPeakSettings)
         }
@@ -1005,6 +1029,12 @@ final class AppModel: ObservableObject {
         guard let frame = Self.parseHex(debugHex), frame.count >= 7,
               frame[frame.startIndex] == 0x5A, frame[frame.startIndex + 1] == 0xA5 else {
             alert = AlertState(title: "帧格式不对", message: "需要以 5A A5 开头的完整帧，十六进制。")
+            return
+        }
+        let declared = Int(frame[frame.startIndex + 2])
+        if frame.count != 7 + declared {
+            alert = AlertState(title: "长度字段不一致",
+                               message: "第 3 字节写的是 \(declared)，按规则整帧应为 \(7 + declared) 字节，但输入了 \(frame.count) 字节。")
             return
         }
         debugBusy = true
