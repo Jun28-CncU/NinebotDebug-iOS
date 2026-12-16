@@ -857,7 +857,11 @@ final class AppModel: ObservableObject {
     }
 
     func clearPowerPeak() {
-        runExtra("清除功率峰值") { self.powerPeak = try await self.client.clearPowerPeak() }
+        runExtra("清除功率峰值") {
+            self.powerPeak = try await self.client.clearPowerPeak()
+            self.alert = AlertState(title: "峰值已清零",
+                                    message: "请拧一次全油门，让仪表按当前电量重新学习峰值，然后点「读取」确认。")
+        }
     }
 
     var powerPeakSettings: PowerPeak.Settings {

@@ -263,7 +263,7 @@ enum PowerPeak {
         }
 
         static let `default` = Settings(
-            enabled: false, thresholdPercent: 50, mode: LightingProtocol.strobe,
+            enabled: false, thresholdPercent: 75, mode: LightingProtocol.strobe,
             red: 255, green: 105, blue: 180,
             secondRed: 0, secondGreen: 215, secondBlue: 255,
             strobeHz: LightingProtocol.defaultStrobeHz
