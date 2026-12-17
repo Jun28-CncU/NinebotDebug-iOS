@@ -249,11 +249,6 @@ static UIColor *KBDefaultTitleColor(void) {
     }
 }
 
-- (void).cxx_destruct {
-    _titleColor = nil;
-    _buttons = nil;
-}
-
 // @synthesize 生成自定义 getter/setter (偏移与二进制一致)
 @synthesize kbLeftEdge = _kbLeftEdge;
 @synthesize kbRightEdge = _kbRightEdge;
