@@ -33,7 +33,7 @@ jobs:
             -arch arm64e -miphoneos-version-min=16.0 \
             -isysroot "$SDK" \
             -dynamiclib -fobjc-arc -O2 \
-            -framework Foundation -framework UIKit -lobjc \
+            -framework Foundation -framework UIKit -framework CoreGraphics -lobjc \
             -install_name @rpath/KeyboardBar.dylib \
             -o KeyboardBar.dylib KeyboardBar.m
           ls -lh KeyboardBar.dylib
