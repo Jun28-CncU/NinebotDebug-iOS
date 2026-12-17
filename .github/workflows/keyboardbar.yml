@@ -1,0 +1,82 @@
+name: Build KeyboardBar deb
+
+on:
+  push:
+    paths:
+      - 'KeyboardBar/**'
+      - '.github/workflows/keyboardbar.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  keyboardbar:
+    runs-on: macos-15-intel
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: KeyboardBar
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show toolchain
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+
+      - name: Build KeyboardBar.dylib (arm64e)
+        run: |
+          set -euo pipefail
+          SDK=$(xcrun --sdk iphoneos --show-sdk-path)
+          xcrun --sdk iphoneos clang \
+            -arch arm64e -miphoneos-version-min=16.0 \
+            -isysroot "$SDK" \
+            -dynamiclib -fobjc-arc -O2 \
+            -framework Foundation -framework UIKit -lobjc \
+            -install_name @rpath/KeyboardBar.dylib \
+            -o KeyboardBar.dylib KeyboardBar.m
+          ls -lh KeyboardBar.dylib
+          file KeyboardBar.dylib
+
+      - name: Install ldid
+        run: |
+          set -euo pipefail
+          if ! command -v ldid >/dev/null 2>&1; then
+            brew install ldid || {
+              git clone --depth 1 https://github.com/ProcursusTeam/ldid /tmp/ldid
+              make -C /tmp/ldid -j4
+              cp /tmp/ldid/ldid ./ldid
+            }
+          fi
+          LDID=$(command -v ldid || echo ./ldid)
+          "$LDID" -S KeyboardBar.dylib
+          echo "signed OK"
+
+      - name: Package deb
+        id: pkg
+        run: |
+          set -euo pipefail
+          VERSION=$(grep '^Version:' control | awk '{print $2}')
+          ARCH=$(grep '^Architecture:' control | awk '{print $2}')
+          OUT="KeyboardBar_${VERSION}_${ARCH}.deb"
+          python3 scripts/make_deb.py KeyboardBar.dylib KeyboardBar.plist control "$OUT"
+          echo "deb=$OUT" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: KeyboardBar-deb
+          path: KeyboardBar/${{ steps.pkg.outputs.deb }}
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: keyboardbar-v${{ steps.pkg.outputs.version }}.${{ github.run_number }}
+          name: KeyboardBar ${{ steps.pkg.outputs.version }} (build ${{ github.run_number }})
+          body: |
+            键盘工具栏：全选 / 复制 / 粘贴 / 左移 / 右移 / 收起
+            安装：Filza / Sileo 打开 deb，或 `dpkg -i`。
+          files: KeyboardBar/${{ steps.pkg.outputs.deb }}
+          fail_on_unmatched_files: true
