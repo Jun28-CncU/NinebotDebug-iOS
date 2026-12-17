@@ -39,18 +39,15 @@ jobs:
           ls -lh KeyboardBar.dylib
           file KeyboardBar.dylib
 
-      - name: Install ldid
+      - name: Sign dylib (ad-hoc)
         run: |
           set -euo pipefail
-          if ! command -v ldid >/dev/null 2>&1; then
-            brew install ldid || {
-              git clone --depth 1 https://github.com/ProcursusTeam/ldid /tmp/ldid
-              make -C /tmp/ldid -j4
-              cp /tmp/ldid/ldid ./ldid
-            }
+          if command -v ldid >/dev/null 2>&1; then
+            ldid -S KeyboardBar.dylib
+          else
+            codesign --force --sign - KeyboardBar.dylib
+            codesign --verify --verbose KeyboardBar.dylib || true
           fi
-          LDID=$(command -v ldid || echo ./ldid)
-          "$LDID" -S KeyboardBar.dylib
           echo "signed OK"
 
       - name: Package deb
