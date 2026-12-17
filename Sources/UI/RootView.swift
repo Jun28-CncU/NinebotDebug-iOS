@@ -4,11 +4,11 @@ import UniformTypeIdentifiers
 
 struct RootView: View {
     @StateObject private var model = AppModel()
-    @AppStorage("fold.foldAdvanced") private var foldAdvanced = false
-    @AppStorage("fold.foldLighting") private var foldLighting = false
-    @AppStorage("fold.foldF7") private var foldF7 = false
-    @AppStorage("fold.foldPowerDiag") private var foldPowerDiag = false
-    @AppStorage("fold.foldPowerPeak") private var foldPowerPeak = false
+    @State private var foldAdvanced = UserDefaults.standard.bool(forKey: "fold.foldAdvanced")
+    @State private var foldLighting = UserDefaults.standard.bool(forKey: "fold.foldLighting")
+    @State private var foldF7 = UserDefaults.standard.bool(forKey: "fold.foldF7")
+    @State private var foldPowerDiag = UserDefaults.standard.bool(forKey: "fold.foldPowerDiag")
+    @State private var foldPowerPeak = UserDefaults.standard.bool(forKey: "fold.foldPowerPeak")
     @State private var importingDIS = false
     @State private var importingTFT = false
 
@@ -75,6 +75,11 @@ struct RootView: View {
                     .padding(.top, 8)
                 }
             }
+            .onChange(of: foldAdvanced) { UserDefaults.standard.set($0, forKey: "fold.foldAdvanced") }
+            .onChange(of: foldLighting) { UserDefaults.standard.set($0, forKey: "fold.foldLighting") }
+            .onChange(of: foldF7) { UserDefaults.standard.set($0, forKey: "fold.foldF7") }
+            .onChange(of: foldPowerDiag) { UserDefaults.standard.set($0, forKey: "fold.foldPowerDiag") }
+            .onChange(of: foldPowerPeak) { UserDefaults.standard.set($0, forKey: "fold.foldPowerPeak") }
             .navigationTitle("No.9调试")
             .alert(item: $model.alert) { state in
                 Alert(title: Text(state.title), message: Text(state.message), dismissButton: .default(Text("好")))
@@ -553,7 +558,7 @@ struct RootView: View {
             }
             .padding(.vertical, 2)
 
-            AnimatedDisclosure("高级", isExpanded: animatedBinding($foldAdvanced)) {
+            DisclosureGroup("高级", isExpanded: $foldAdvanced) {
                 Toggle("第 4 字节固定 255", isOn: $model.rgbForceWhiteChannel)
                 Toggle("使用无应答写", isOn: Binding(
                     get: { !model.rgbUseResponseWrite },
@@ -670,7 +675,7 @@ struct RootView: View {
 
     private var extraSection: some View {
         Section {
-            AnimatedDisclosure("灯效（P 档 / 行车灯）", isExpanded: animatedBinding($foldLighting)) {
+            DisclosureGroup("灯效（P 档 / 行车灯）", isExpanded: $foldLighting) {
                 Text("呼吸模式在「P 档灯」的模式里选，不需要单独的呼吸灯命令。")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
@@ -685,7 +690,7 @@ struct RootView: View {
                 .buttonStyle(.borderless)
             }
 
-            AnimatedDisclosure("仪表显示修复（F7）", isExpanded: animatedBinding($foldF7)) {
+            DisclosureGroup("仪表显示修复（F7）", isExpanded: $foldF7) {
                 LabeledContent("状态") {
                     Text(model.displayCapEnabled.map { $0 ? "已开启（不限 25 km/h）" : "已关闭" } ?? "未读取")
                         .font(.caption.monospaced())
@@ -704,7 +709,7 @@ struct RootView: View {
                     .foregroundStyle(.secondary)
             }
 
-            AnimatedDisclosure("功率诊断", isExpanded: animatedBinding($foldPowerDiag)) {
+            DisclosureGroup("功率诊断", isExpanded: $foldPowerDiag) {
                 Button("读取功率快照") { model.readPowerDiagnostic() }
                 if let sample = model.powerSample {
                     Text("归一化 \(sample.hasNormalized ? "\(sample.normalized)" : "无效") · 原始 \(sample.hasRaw ? "\(sample.raw)" : "无效") · 除数 \(sample.hasDivisor ? "\(sample.divisor)" : "无效")")
@@ -713,7 +718,7 @@ struct RootView: View {
                 }
             }
 
-            AnimatedDisclosure("功率峰值灯", isExpanded: animatedBinding($foldPowerPeak)) {
+            DisclosureGroup("功率峰值灯", isExpanded: $foldPowerPeak) {
                 Toggle("启用", isOn: Binding(
                     get: { model.powerPeakSettings.enabled },
                     set: { model.setPowerPeakEnabled($0) }
@@ -1153,42 +1158,3 @@ struct IconTile: View {
 
 
 
-/// 带动画的折叠行（自绘，不依赖 DisclosureGroup 的内部动画）
-struct AnimatedDisclosure<Content: View>: View {
-    let title: String
-    @Binding var isExpanded: Bool
-    let content: Content
-
-    init(_ title: String, isExpanded: Binding<Bool>, @ViewBuilder content: () -> Content) {
-        self.title = title
-        self._isExpanded = isExpanded
-        self.content = content()
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Button {
-                withAnimation(.easeInOut(duration: 0.25)) { isExpanded.toggle() }
-            } label: {
-                HStack {
-                    Text(title)
-                        .foregroundStyle(.primary)
-                    Spacer()
-                    Image(systemName: "chevron.right")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.tertiary)
-                        .rotationEffect(.degrees(isExpanded ? 90 : 0))
-                }
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-
-            if isExpanded {
-                content
-                    .padding(.top, 10)
-                    .transition(.opacity.combined(with: .move(edge: .top)))
-            }
-        }
-        .clipped()
-    }
-}
