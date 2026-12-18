@@ -156,6 +156,12 @@ extension RootView {
                     lightsRows
                     extraRows
                 }
+                // MZ3 30 的速度显示 0xFE
+                if model.profile == .mz3_30 {
+                    mz3Rows
+                }
+                // 电池容量：所有车型
+                batteryRows
                 // 调试台：所有车型
                 debugRows
             } else {

@@ -30,13 +30,9 @@ struct RootView: View {
                 connectionSection
                 authSection
                 writeSection
-                if model.profile == .mz3_30 {
-                    mz3Section
-                }
                 if model.busy || !model.stage.isEmpty {
                     progressSection
                 }
-                batterySection
                 logSection
                 aboutSection
             }

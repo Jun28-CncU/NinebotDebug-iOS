@@ -313,8 +313,10 @@ extension RootView {
         .padding(.vertical, 4)
     }
 
-    var mz3Section: some View {
-        Section {
+    @ViewBuilder var mz3Rows: some View {
+        Text("MZ3 速度显示 · 0xFE")
+            .font(.footnote)
+            .foregroundStyle(.secondary)
             Button {
                 model.readMz3Speed()
             } label: {
@@ -361,16 +363,16 @@ extension RootView {
                            symbol: "sparkles")
             }
             .disabled(!canWrite)
-        } header: {
-            Text("MZ3 速度显示 · 0xFE")
-        } footer: {
-            Text("先刷「可控速度显示固件」，再用开关切换。切换后回读校验，参数不一致会提示。")
-        }
+        Text("先刷「可控速度显示固件」，再用开关切换。切换后回读校验，参数不一致会提示。")
+            .font(.caption2)
+            .foregroundStyle(.secondary)
     }
 
-    var batterySection: some View {
-        Section {
-            if let profile = model.batteryProfile {
+    @ViewBuilder var batteryRows: some View {
+        Text("电池容量")
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+        if let profile = model.batteryProfile {
                 LabeledContent("当前") {
                     Text("\(model.batteryVoltage)V · \(String(format: "%.1f", Double(BfgProfileCatalog.expectedCore(profile)) / 1000))Ah (0x\(String(format: "%02X", profile)))")
                         .font(.caption.monospaced())
@@ -402,13 +404,11 @@ extension RootView {
                     .fontWeight(.semibold)
             }
             .disabled(!model.authenticated || model.batteryBusy)
-        } header: {
-            Text("电池容量")
-        } footer: {
-            Text(model.authenticated
-                 ? "改写计量模块的容量档与电压档。写错会让电量、续航与充电指示失真，写入前会自动保存读取值用于「恢复」。"
-                 : "连接并认证后可读取或写入。")
-        }
+        Text(model.authenticated
+             ? "改写计量模块的容量档与电压档。写错会让电量、续航与充电指示失真，写入前会自动保存读取值用于「恢复」。"
+             : "连接并认证后可读取或写入。")
+            .font(.caption2)
+            .foregroundStyle(.secondary)
     }
 
     func lightingStatusText(_ model: AppModel) -> String {
