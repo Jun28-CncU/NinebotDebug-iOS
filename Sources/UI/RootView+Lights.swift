@@ -117,7 +117,7 @@ extension RootView {
         Button("恢复默认") { model.resetThrottle() }
             .disabled(model.throttleBusy)
             }
-        Text("连接并认证后才能读取或写入。灯条命令即时生效；油门爆闪需要先刷灯效固件 v14。")
+        Text("连接并认证后才能读取或写入。灯条命令即时生效；油门爆闪需要先刷 DIS 菜单配套固件 v14 TFT R4。")
             .font(.caption2)
             .foregroundStyle(.secondary)
     }
@@ -413,8 +413,8 @@ extension RootView {
 
     func lightingStatusText(_ model: AppModel) -> String {
         switch model.lightingFirmwareReady {
-        case .some(true): return "当前 DIS：灯效 v14 已就绪"
-        case .some(false): return "当前 DIS：未检测到 v14，刷完才有灯光设置"
+        case .some(true): return "当前 DIS：v14 TFT R4 已就绪"
+        case .some(false): return "当前 DIS：未检测到 v14 TFT R4，刷完才有灯光设置"
         case .none: return "DIS v601 专用，刷完才有灯光设置"
         }
     }
