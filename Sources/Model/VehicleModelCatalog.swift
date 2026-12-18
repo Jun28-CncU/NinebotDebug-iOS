@@ -73,12 +73,6 @@ enum VehicleModelCatalog {
         return nil
     }
 
-    static func isKnownSerial(_ serial: String?) -> Bool {
-        let value = normalize(serial)
-        guard (14...15).contains(value.count),
-              value.allSatisfy({ $0.isLetter || $0.isNumber }) else { return false }
-        return grouped[String(value.prefix(4))] != nil
-    }
 
     /// 广播名像不像车辆 SN：14–15 位字母数字。
     /// 之前只认车型表里有的前缀（或 0W 开头），遇到新车型（如 2TDA）会被过滤掉扫不出来。

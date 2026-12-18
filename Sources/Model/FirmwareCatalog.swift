@@ -20,7 +20,6 @@ enum FirmwareProfile: String, CaseIterable, Identifiable {
     var isMzMix: Bool { self == .mzmix2024 }
     /// 2.7.9 起：TFT v342 属于 F2z 110；F2z 110 Max 没有 TFT，也没有救砖包。
     var hasTFT: Bool { isMzMix || self == .f2z110 || self == .mz3_30 || self == .fz330 || self == .mzmax2025 || self == .fz3_110 }
-    var hasRescue: Bool { self == .f2z110 }
 
     var subtitle: String {
         switch self {
@@ -66,7 +65,6 @@ struct FirmwareAsset {
     var plainFileName: String {
         passthrough ? fileName : fileName.replacingOccurrences(of: ".bin", with: ".fw")
     }
-    var shortName: String { fileName.replacingOccurrences(of: "_blueEncrypt.bin", with: "") }
 }
 
 enum FirmwareCatalog {
@@ -375,14 +373,7 @@ enum FirmwareCatalog {
         return profile.isMzMix ? tftStock : nil
     }
 
-    /// MZ3 30 的 TFT 彩蛋版（上游 2.8.2 新增）
-    static func extraTFT(for profile: FirmwareProfile) -> FirmwareAsset? {
-        profile == .mz3_30 ? mz3TftEgg : nil
-    }
 
-    static func speedToggle(for profile: FirmwareProfile) -> FirmwareAsset? {
-        profile == .mz3_30 ? mz3SpeedToggle : nil
-    }
 
     /// 只有 F2z 有救砖包：用 MZ2024 引导头包住 F2Z v865 载荷，
     /// 给那些被原厂 MZ2024 DIS 引导层拒绝 raw F2ZVCU 的车用。

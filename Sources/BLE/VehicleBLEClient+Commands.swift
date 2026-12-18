@@ -72,29 +72,6 @@ extension VehicleBLEClient {
         }
     }
 
-    // MARK: - 共享会话（给 BFG 校准复用同一条连接与同一个加密会话）
-
-    /// 复用已有会话收发；调用方负责协议时序与超时
-    func attachSharedSession(_ handler: @escaping (Data) -> Void) {
-        queue.async { self.sharedFrameHandler = handler }
-    }
-
-    func detachSharedSession() {
-        queue.async { self.sharedFrameHandler = nil }
-    }
-
-    /// 用当前会话加密并发送一帧明文（不等待回应，回应通过 attachSharedSession 回调）
-    func sendSharedPlain(_ plain: Data) throws {
-        try queue.sync {
-            guard encryption != nil else { throw BLEError.message("会话尚未建立") }
-            try sendEncryptedRequest(plain)
-        }
-    }
-
-    var isSessionReady: Bool {
-        queue.sync { encryption != nil }
-    }
-
     // MARK: - 油门爆闪（F2 / F3）
 
     func readThrottleFlash() async throws -> ThrottleLighting.Settings {

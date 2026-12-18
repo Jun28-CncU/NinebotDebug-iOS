@@ -483,20 +483,6 @@ extension VehicleBLEClient: CBCentralManagerDelegate, CBPeripheralDelegate {
     }
 
     func dispatch(_ wire: Data) {
-        if let shared = sharedFrameHandler {
-            do {
-                guard let encryption else { throw BLEError.message("Encryption2 会话尚未建立") }
-                let decoded = try encryption.decryptFrame(wire)
-                guard decoded.valid else { throw BLEError.message("车辆响应 MAC 校验失败") }
-                if decoded.counter <= highestReceived { return }
-                highestReceived = decoded.counter
-                counter = max(counter, decoded.counter + 1)
-                shared(decoded.plain)
-            } catch {
-                emitLog("[SHARED] 解密失败：\(error.localizedDescription)")
-            }
-            return
-        }
         guard let request = pending else { return }
         do {
             let plain: Data

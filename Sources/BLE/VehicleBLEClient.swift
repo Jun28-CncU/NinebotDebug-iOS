@@ -29,9 +29,6 @@ struct VehicleIdentity {
     let serialBytes: Data
     let serial: String
 
-    var maskedSerial: String {
-        serial.count < 4 ? "****" : "****" + String(serial.suffix(4))
-    }
 }
 
 /// CoreBluetooth 版的 VehicleBleClient：帧格式、认证流程、IAP 时序与安卓版一致。
@@ -57,7 +54,6 @@ final class VehicleBLEClient: NSObject {
     static let disIapLength = 128
     static let tftIapLength = 128
     static let tftPacketInterval: UInt64 = 10_000_000
-    static let rgbInterval: UInt64 = 120_000_000
     static let resetSettle: UInt64 = 1_500_000_000
 
     // MARK: - 回调（全部在主线程触发）
@@ -112,8 +108,6 @@ final class VehicleBLEClient: NSObject {
     }
 
     var pending: PendingRequest?
-    /// 把已认证的加密会话借给其他协议层（BFG 校准）使用
-    var sharedFrameHandler: ((Data) -> Void)?
 
     override init() {
         super.init()
