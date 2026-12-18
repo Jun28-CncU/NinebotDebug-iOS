@@ -5,6 +5,7 @@ import UniformTypeIdentifiers
 struct RootView: View {
     @StateObject private var model = AppModel()
     @State private var foldAdvanced = UserDefaults.standard.bool(forKey: "fold.foldAdvanced")
+    @State private var foldLights = UserDefaults.standard.bool(forKey: "fold.foldLights")
     @State private var foldLighting = UserDefaults.standard.bool(forKey: "fold.foldLighting")
     @State private var foldF7 = UserDefaults.standard.bool(forKey: "fold.foldF7")
     @State private var foldPowerDiag = UserDefaults.standard.bool(forKey: "fold.foldPowerDiag")
@@ -37,7 +38,7 @@ struct RootView: View {
                     mz3Section
                 }
                 if model.profile == .mzmix2024 {
-                    lightSection
+                    lightsSection
                 }
                 if model.profile == .mzmix2024 {
                     Button {
@@ -46,7 +47,6 @@ struct RootView: View {
                         writeLabel("TFT 功率面板 v17", FirmwareCatalog.mzMixPowerPanelV17.fileName, symbol: "gauge.with.dots.needle.67percent")
                     }
                     .disabled(!canWrite)
-                    throttleLightSection
                     extraSection
                 }
                 if model.busy || !model.stage.isEmpty {
@@ -75,6 +75,7 @@ struct RootView: View {
                     .padding(.top, 8)
                 }
             }
+            .onChange(of: foldLights) { UserDefaults.standard.set($0, forKey: "fold.foldLights") }
             .onChange(of: foldAdvanced) { UserDefaults.standard.set($0, forKey: "fold.foldAdvanced") }
             .onChange(of: foldLighting) { UserDefaults.standard.set($0, forKey: "fold.foldLighting") }
             .onChange(of: foldF7) { UserDefaults.standard.set($0, forKey: "fold.foldF7") }
@@ -535,44 +536,121 @@ struct RootView: View {
 
     // MARK: - 灯条
 
-    private var lightSection: some View {
+    private var lightsSection: some View {
         Section {
-            ColorPicker("颜色", selection: $model.lastRGB, supportsOpacity: false)
-            Button {
-                model.setHandleLight(model.lastRGB)
-            } label: {
-                Label {
-                    Text("发送到两侧灯条")
-                } icon: {
-                    IconTile(symbol: "lightbulb.fill")
-                }
+            DisclosureGroup("灯条 · 油门爆闪", isExpanded: $foldLights) {
+        ColorPicker("颜色", selection: $model.lastRGB, supportsOpacity: false)
+        Button {
+            model.setHandleLight(model.lastRGB)
+        } label: {
+            Label {
+                Text("发送到两侧灯条")
+            } icon: {
+                IconTile(symbol: "lightbulb.fill")
             }
+        }
 
-            HStack(spacing: 18) {
-                preset("白", .white)
-                preset("红", .red)
-                preset("绿", .green)
-                preset("蓝", .blue)
-                preset("关", .black)
-                Spacer()
+        HStack(spacing: 18) {
+            preset("白", .white)
+            preset("红", .red)
+            preset("绿", .green)
+            preset("蓝", .blue)
+            preset("关", .black)
+            Spacer()
+        }
+        .padding(.vertical, 2)
+
+        DisclosureGroup("高级", isExpanded: $foldAdvanced) {
+            Toggle("第 4 字节固定 255", isOn: $model.rgbForceWhiteChannel)
+            Toggle("使用无应答写", isOn: Binding(
+                get: { !model.rgbUseResponseWrite },
+                set: { model.rgbUseResponseWrite = !$0 }
+            ))
+        }
+                Divider()
+                Text("油门爆闪")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+        Button {
+            model.readThrottle()
+        } label: {
+            Label {
+                Text(model.throttleLoaded ? "重新读取设置" : "读取当前设置")
+            } icon: {
+                IconTile(symbol: "arrow.down.circle")
             }
-            .padding(.vertical, 2)
+        }
+        .disabled(model.throttleBusy)
 
-            DisclosureGroup("高级", isExpanded: $foldAdvanced) {
-                Toggle("第 4 字节固定 255", isOn: $model.rgbForceWhiteChannel)
-                Toggle("使用无应答写", isOn: Binding(
-                    get: { !model.rgbUseResponseWrite },
-                    set: { model.rgbUseResponseWrite = !$0 }
-                ))
+        Toggle("启用油门爆闪", isOn: $model.throttle.enabled)
+            .disabled(!model.authenticated)
+        HStack {
+            Text("阈值")
+            Slider(value: Binding(
+                get: { Double(model.throttle.thresholdPercent) },
+                set: { model.throttle.thresholdPercent = Int($0.rounded()) }
+            ), in: 0...100, step: 1)
+            Text("\(model.throttle.thresholdPercent)%")
+                .font(.caption.monospacedDigit())
+                .foregroundStyle(.secondary)
+                .frame(width: 38, alignment: .trailing)
+        }
+        ColorPicker("颜色", selection: Binding(
+            get: { model.throttle.color },
+            set: { model.setThrottleColor($0) }
+        ), supportsOpacity: false)
+        Picker("输入来源", selection: $model.throttle.source) {
+            Text("A · mcu_handle").tag(0)
+            Text("B · handle_ad").tag(1)
+            Text("C · vcu_can").tag(2)
+        }
+
+        Button {
+            model.readThrottleInputs()
+        } label: {
+            Label {
+                Text("读取油门输入")
+            } icon: {
+                IconTile(symbol: "waveform.path.ecg")
+            }
+        }
+        .disabled(model.throttleBusy)
+
+        if let inputs = model.throttleInputs {
+            Text("A \(inputs.valid(for: 0) ? "\(inputs.mcuHandle)" : "—")   B \(inputs.valid(for: 1) ? "\(inputs.localHandleAD)" : "—")   C \(inputs.valid(for: 2) ? "\(inputs.vcuCanHandleAD)" : "—")   5V \(inputs.vcu5vAD)")
+                .font(.caption.monospaced())
+                .foregroundStyle(.secondary)
+        }
+
+        HStack(spacing: 14) {
+            Button("记录松开点") { model.calibrateThrottle(false) }
+                .disabled(model.throttleInputs == nil)
+            Button("记录全油门") { model.calibrateThrottle(true) }
+                .disabled(model.throttleInputs == nil)
+        }
+        .buttonStyle(.borderless)
+
+        Button {
+            model.writeThrottle()
+        } label: {
+            Label {
+                Text("写入设置")
+            } icon: {
+                IconTile(symbol: "arrow.up.circle")
+            }
+        }
+        .disabled(model.throttleBusy || !model.throttle.calibrated)
+
+        Button("恢复默认") { model.resetThrottle() }
+            .disabled(model.throttleBusy)
             }
         } header: {
-            Text("灯条")
+            Text("灯光")
         } footer: {
-            Text(model.authenticated
-                 ? "命令即时生效；换颜色不变说明车机固件不接受自定义灯色。"
-                 : "连接并认证后才能发送。")
+            Text("连接并认证后才能读取或写入。灯条命令即时生效；油门爆闪需要先刷灯效固件 v14。")
         }
     }
+
 
     private func preset(_ name: String, _ color: Color) -> some View {
         Button {
@@ -590,88 +668,6 @@ struct RootView: View {
         .buttonStyle(.plain)
     }
 
-    private var throttleLightSection: some View {
-        Section {
-            Button {
-                model.readThrottle()
-            } label: {
-                Label {
-                    Text(model.throttleLoaded ? "重新读取设置" : "读取当前设置")
-                } icon: {
-                    IconTile(symbol: "arrow.down.circle")
-                }
-            }
-            .disabled(model.throttleBusy)
-
-            Toggle("启用油门爆闪", isOn: $model.throttle.enabled)
-                .disabled(!model.authenticated)
-            HStack {
-                Text("阈值")
-                Slider(value: Binding(
-                    get: { Double(model.throttle.thresholdPercent) },
-                    set: { model.throttle.thresholdPercent = Int($0.rounded()) }
-                ), in: 0...100, step: 1)
-                Text("\(model.throttle.thresholdPercent)%")
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(.secondary)
-                    .frame(width: 38, alignment: .trailing)
-            }
-            ColorPicker("颜色", selection: Binding(
-                get: { model.throttle.color },
-                set: { model.setThrottleColor($0) }
-            ), supportsOpacity: false)
-            Picker("输入来源", selection: $model.throttle.source) {
-                Text("A · mcu_handle").tag(0)
-                Text("B · handle_ad").tag(1)
-                Text("C · vcu_can").tag(2)
-            }
-
-            Button {
-                model.readThrottleInputs()
-            } label: {
-                Label {
-                    Text("读取油门输入")
-                } icon: {
-                    IconTile(symbol: "waveform.path.ecg")
-                }
-            }
-            .disabled(model.throttleBusy)
-
-            if let inputs = model.throttleInputs {
-                Text("A \(inputs.valid(for: 0) ? "\(inputs.mcuHandle)" : "—")   B \(inputs.valid(for: 1) ? "\(inputs.localHandleAD)" : "—")   C \(inputs.valid(for: 2) ? "\(inputs.vcuCanHandleAD)" : "—")   5V \(inputs.vcu5vAD)")
-                    .font(.caption.monospaced())
-                    .foregroundStyle(.secondary)
-            }
-
-            HStack(spacing: 14) {
-                Button("记录松开点") { model.calibrateThrottle(false) }
-                    .disabled(model.throttleInputs == nil)
-                Button("记录全油门") { model.calibrateThrottle(true) }
-                    .disabled(model.throttleInputs == nil)
-            }
-            .buttonStyle(.borderless)
-
-            Button {
-                model.writeThrottle()
-            } label: {
-                Label {
-                    Text("写入设置")
-                } icon: {
-                    IconTile(symbol: "arrow.up.circle")
-                }
-            }
-            .disabled(model.throttleBusy || !model.throttle.calibrated)
-
-            Button("恢复默认") { model.resetThrottle() }
-                .disabled(model.throttleBusy)
-        } header: {
-            Text("灯光 · 油门爆闪")
-        } footer: {
-            Text(model.authenticated
-                 ? "需要先刷「灯效固件 v14」。松开点与全油门点必须不同才能启用；写入后请断电重启仪表。"
-                 : "连接并认证后才能读取或写入油门设置。")
-        }
-    }
 
     private var extraSection: some View {
         Section {
