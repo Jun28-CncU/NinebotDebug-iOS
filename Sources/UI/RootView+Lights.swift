@@ -401,7 +401,7 @@ extension RootView {
                 Button("恢复") { model.restoreBatteryCapacity() }
                 Spacer()
                 Button("写入") { model.confirmBatteryWrite() }
-                    .bold()
+                    .font(.body.weight(.semibold))
             }
             .disabled(!model.authenticated || model.batteryBusy)
         Text(model.authenticated
