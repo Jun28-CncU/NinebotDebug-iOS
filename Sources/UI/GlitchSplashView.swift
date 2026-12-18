@@ -305,7 +305,7 @@ struct GlitchSplashView: View {
         let font = Font.system(size: L.fontSize, weight: .medium)
         let c = color.opacity(max(0, min(1, alpha / 255)))
         for (i, g) in Self.glyphs.enumerated() {
-            let text = Text(g).font(font).foregroundStyle(c)
+            let text = Text(g).font(font).foregroundColor(c)
             ctx.draw(text, at: CGPoint(x: L.titleLeft + L.positions[i] + dx,
                                        y: L.titleTop + dy),
                      anchor: .topLeading)
@@ -368,7 +368,7 @@ struct GlitchSplashView: View {
         // 标语
         let sloganFont = Font.system(size: L.short * 0.033)
         ctx.draw(Text(Self.slogan).font(sloganFont)
-                    .foregroundStyle(Self.muted.opacity(reveal)),
+                    .foregroundColor(Self.muted.opacity(reveal)),
                  at: CGPoint(x: L.cx, y: L.cy + L.short * 0.135),
                  anchor: .center)
 
