@@ -8,9 +8,11 @@ extension RootView {
 
     // MARK: - 灯条
 
-    var lightsSection: some View {
-        Section {
-            DisclosureGroup("灯条", isExpanded: animatedBinding($foldLightBar)) {
+    @ViewBuilder var lightsRows: some View {
+        Text("灯条与油门爆闪")
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+        DisclosureGroup("灯条", isExpanded: animatedBinding($foldLightBar)) {
 
         ColorPicker("颜色", selection: $model.lastRGB, supportsOpacity: false)
         Button {
@@ -115,11 +117,9 @@ extension RootView {
         Button("恢复默认") { model.resetThrottle() }
             .disabled(model.throttleBusy)
             }
-        } header: {
-            Text("灯条与油门爆闪")
-        } footer: {
-            Text("连接并认证后才能读取或写入。灯条命令即时生效；油门爆闪需要先刷灯效固件 v14。")
-        }
+        Text("连接并认证后才能读取或写入。灯条命令即时生效；油门爆闪需要先刷灯效固件 v14。")
+            .font(.caption2)
+            .foregroundStyle(.secondary)
     }
 
     func preset(_ name: String, _ color: Color) -> some View {
@@ -139,9 +139,11 @@ extension RootView {
     }
 
 
-    var extraSection: some View {
-        Section {
-            DisclosureGroup("灯效（P 档 / 行车灯）", isExpanded: animatedBinding($foldLighting)) {
+    @ViewBuilder var extraRows: some View {
+        Text("灯效与诊断")
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+        DisclosureGroup("灯效（P 档 / 行车灯）", isExpanded: animatedBinding($foldLighting)) {
                 Text("呼吸模式在「P 档灯」的模式里选，不需要单独的呼吸灯命令。")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
@@ -255,11 +257,9 @@ extension RootView {
                     }
                 }
             }
-        } header: {
-            Text("灯效与诊断")
-        } footer: {
-            Text("这些命令需要 DIS v601 灯效固件，未刷时车端不会应答。")
-        }
+        Text("这些命令需要 DIS v601 灯效固件，未刷时车端不会应答。")
+            .font(.caption2)
+            .foregroundStyle(.secondary)
     }
 
     func zoneEditor(zone: Int, title: String) -> some View {
@@ -419,9 +419,8 @@ extension RootView {
         }
     }
 
-    var debugConsoleSection: some View {
-        Section {
-            DisclosureGroup {
+    @ViewBuilder var debugRows: some View {
+        DisclosureGroup {
                 HStack {
                     Text("帧（hex）").font(.caption)
                     TextField("5AA5013E10010002", text: $model.debugHex)
@@ -455,11 +454,11 @@ extension RootView {
                             .textSelection(.enabled)
                     }
                 }
-            } label: {
-                Text("调试台")
-            }
-        } footer: {
-            Text("手动发帧用于排查：回应必须是同一命令 +3（读 0x01 → 回 0x04，写 0x02 → 回 0x05）。写错寄存器可能让仪表异常，慎用。")
+        } label: {
+            Text("调试台")
         }
+        Text("手动发帧用于排查：回应必须是同一命令 +3（读 0x01 → 回 0x04，写 0x02 → 回 0x05）。写错寄存器可能让仪表异常，慎用。")
+            .font(.caption2)
+            .foregroundStyle(.secondary)
     }
 }

@@ -33,17 +33,10 @@ struct RootView: View {
                 if model.profile == .mz3_30 {
                     mz3Section
                 }
-                if model.profile == .mzmix2024 {
-                    lightsSection
-                }
-                if model.profile == .mzmix2024 {
-                    extraSection
-                }
                 if model.busy || !model.stage.isEmpty {
                     progressSection
                 }
                 batterySection
-                debugConsoleSection
                 logSection
                 aboutSection
             }

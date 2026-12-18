@@ -150,6 +150,14 @@ extension RootView {
                     }
                     .disabled(!canWrite)
                 }
+
+                // 灯条 / 油门爆闪 / 灯效与诊断：仅 MZMIX2024
+                if model.profile == .mzmix2024 {
+                    lightsRows
+                    extraRows
+                }
+                // 调试台：所有车型
+                debugRows
             } else {
                 HStack(spacing: 10) {
                     Image(systemName: "lock.fill").foregroundStyle(.secondary)
