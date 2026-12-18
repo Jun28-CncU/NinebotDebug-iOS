@@ -175,14 +175,16 @@ static UIColor *KBDefaultTitleColor(void) {
         total += w;
     }
 
-    CGFloat gap = (rightEdge - leftEdge - total) / (CGFloat)(n > 1 ? (n - 1) : 1);
-    gap = fmax(gap, 0.0);
+    // 按 n 个按钮平分剩余空间（而不是 n-1 个间隙），让整行严格落在
+    // [leftEdge, rightEdge] 内、左右对称，不再向右溢出。
+    CGFloat extra = (rightEdge - leftEdge - total) / (CGFloat)n;
+    extra = fmax(extra, 0.0);
 
     CGFloat x = leftEdge;
     for (NSUInteger i = 0; i < n; i++) {
         UIButton *button = _buttons[i];
-        button.frame = CGRectMake(x, 0, widths[i] + gap, height);
-        x += gap + widths[i];
+        button.frame = CGRectMake(x, 0, widths[i] + extra, height);
+        x += extra + widths[i];
     }
 }
 

@@ -1,5 +1,5 @@
 Package: com.unknown.keyboardbar
-Version: 1.2.0
+Version: 1.2.1
 Architecture: iphoneos-arm64e
 Description: 在键盘底栏加一行：全选、复制、粘贴、左移、右移、收起。
 Name: 键盘工具栏
