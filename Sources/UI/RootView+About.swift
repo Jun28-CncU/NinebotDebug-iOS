@@ -6,7 +6,7 @@ extension RootView {
 
     var aboutSection: some View {
         Section {
-            LabeledContent("版本", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.9.0")
+            LabeledRow("版本", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.9.0")
             Picker("外观", selection: Binding(
                 get: { model.appearance },
                 set: { model.appearance = $0; model.persistAppearance() }

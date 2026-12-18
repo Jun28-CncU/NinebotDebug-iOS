@@ -159,7 +159,7 @@ extension RootView {
             }
 
             DisclosureGroup("仪表显示修复（F7）", isExpanded: animatedBinding($foldF7)) {
-                LabeledContent("状态") {
+                LabeledRow("状态") {
                     Text(model.displayCapEnabled.map { $0 ? "已开启（不限 25 km/h）" : "已关闭" } ?? "未读取")
                         .font(.caption.monospaced())
                         .foregroundStyle(.secondary)
@@ -373,7 +373,7 @@ extension RootView {
             .font(.footnote)
             .foregroundStyle(.secondary)
         if let profile = model.batteryProfile {
-                LabeledContent("当前") {
+                LabeledRow("当前") {
                     Text("\(model.batteryVoltage)V · \(String(format: "%.1f", Double(BfgProfileCatalog.expectedCore(profile)) / 1000))Ah (0x\(String(format: "%02X", profile)))")
                         .font(.caption.monospaced())
                         .foregroundStyle(.secondary)
@@ -401,7 +401,7 @@ extension RootView {
                 Button("恢复") { model.restoreBatteryCapacity() }
                 Spacer()
                 Button("写入") { model.confirmBatteryWrite() }
-                    .fontWeight(.semibold)
+                    .bold()
             }
             .disabled(!model.authenticated || model.batteryBusy)
         Text(model.authenticated
