@@ -30,6 +30,8 @@ targets:
       - path: Resources/Firmware
         type: folder
         buildPhase: resources
+      - path: Resources/splash-logo.png
+        buildPhase: resources
     settings:
       configs:
         Release:
