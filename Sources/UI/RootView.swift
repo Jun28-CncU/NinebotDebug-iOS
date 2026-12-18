@@ -538,7 +538,7 @@ struct RootView: View {
 
     private var lightsSection: some View {
         Section {
-            DisclosureGroup("灯条 · 油门爆闪", isExpanded: $foldLights) {
+            DisclosureGroup("灯条 · 油门爆闪", isExpanded: animatedBinding($foldLights)) {
         ColorPicker("颜色", selection: $model.lastRGB, supportsOpacity: false)
         Button {
             model.setHandleLight(model.lastRGB)
@@ -560,7 +560,7 @@ struct RootView: View {
         }
         .padding(.vertical, 2)
 
-        DisclosureGroup("高级", isExpanded: $foldAdvanced) {
+        DisclosureGroup("高级", isExpanded: animatedBinding($foldAdvanced)) {
             Toggle("第 4 字节固定 255", isOn: $model.rgbForceWhiteChannel)
             Toggle("使用无应答写", isOn: Binding(
                 get: { !model.rgbUseResponseWrite },
@@ -667,7 +667,7 @@ struct RootView: View {
 
     private var extraSection: some View {
         Section {
-            DisclosureGroup("灯效（P 档 / 行车灯）", isExpanded: $foldLighting) {
+            DisclosureGroup("灯效（P 档 / 行车灯）", isExpanded: animatedBinding($foldLighting)) {
                 Text("呼吸模式在「P 档灯」的模式里选，不需要单独的呼吸灯命令。")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
@@ -682,7 +682,7 @@ struct RootView: View {
                 .buttonStyle(.borderless)
             }
 
-            DisclosureGroup("仪表显示修复（F7）", isExpanded: $foldF7) {
+            DisclosureGroup("仪表显示修复（F7）", isExpanded: animatedBinding($foldF7)) {
                 LabeledContent("状态") {
                     Text(model.displayCapEnabled.map { $0 ? "已开启（不限 25 km/h）" : "已关闭" } ?? "未读取")
                         .font(.caption.monospaced())
@@ -701,7 +701,7 @@ struct RootView: View {
                     .foregroundStyle(.secondary)
             }
 
-            DisclosureGroup("功率诊断", isExpanded: $foldPowerDiag) {
+            DisclosureGroup("功率诊断", isExpanded: animatedBinding($foldPowerDiag)) {
                 Button("读取功率快照") { model.readPowerDiagnostic() }
                 if let sample = model.powerSample {
                     Text("归一化 \(sample.hasNormalized ? "\(sample.normalized)" : "无效") · 原始 \(sample.hasRaw ? "\(sample.raw)" : "无效") · 除数 \(sample.hasDivisor ? "\(sample.divisor)" : "无效")")
@@ -710,7 +710,7 @@ struct RootView: View {
                 }
             }
 
-            DisclosureGroup("功率峰值灯", isExpanded: $foldPowerPeak) {
+            DisclosureGroup("功率峰值灯", isExpanded: animatedBinding($foldPowerPeak)) {
                 Toggle("启用", isOn: Binding(
                     get: { model.powerPeakSettings.enabled },
                     set: { model.setPowerPeakEnabled($0) }
