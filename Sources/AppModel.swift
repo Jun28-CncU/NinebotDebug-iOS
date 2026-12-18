@@ -103,6 +103,8 @@ final class AppModel: ObservableObject {
 
     // 操作
     @Published var busy = false
+    /// 仅固件写入（OTA）时为 true；配对/认证等操作不算
+    @Published var otaActive = false
     @Published var stage = ""
     @Published var progress: Double = 0
     @Published var progressDetail = ""

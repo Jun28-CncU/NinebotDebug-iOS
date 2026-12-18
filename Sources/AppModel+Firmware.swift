@@ -99,6 +99,7 @@ extension AppModel {
     func executeWrite(_ kind: WriteKind) {
         guard !busy else { return }
         busy = true
+        otaActive = true
         progress = 0
         otaStartedAt = Date()
         otaLastAt = nil
@@ -112,6 +113,7 @@ extension AppModel {
             UIImpactFeedbackGenerator(style: .medium).impactOccurred()
             defer {
                 busy = false
+                otaActive = false
                 UIApplication.shared.isIdleTimerDisabled = false
             }
             do {

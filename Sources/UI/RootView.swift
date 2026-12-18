@@ -49,7 +49,7 @@ struct RootView: View {
             }
             .disabled(model.busy)
             .overlay(alignment: .top) {
-                if model.busy {
+                if model.otaActive {
                     HStack(spacing: 8) {
                         ProgressView().scaleEffect(0.8)
                         Text("正在写入固件，请勿操作或离开页面")
