@@ -112,7 +112,7 @@ extension AppModel {
     // MARK: - 认证
 
     func loginWithSavedKey() {
-        guard let identity, let device = connectedDeviceID else { return }
+        guard identity != nil, let device = connectedDeviceID else { return }
         guard connected else {
             alert = AlertState(title: "连接已断开", message: "请重新连接车辆后再认证。")
             return
