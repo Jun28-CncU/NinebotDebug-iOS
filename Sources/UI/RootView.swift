@@ -567,10 +567,6 @@ struct RootView: View {
                 set: { model.rgbUseResponseWrite = !$0 }
             ))
         }
-                Divider()
-                Text("油门爆闪")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
         Button {
             model.readThrottle()
         } label: {
