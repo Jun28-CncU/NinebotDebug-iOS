@@ -100,6 +100,7 @@ final class VehicleBLEClient: NSObject {
 
     var scanHits: [UUID: ScanHit] = [:]
     var scanning = false
+    var scanUnfiltered = false
 
     struct PendingRequest {
         let id: UUID

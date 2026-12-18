@@ -31,8 +31,6 @@ extension VehicleBLEClient {
         }
     }
 
-    var scanUnfiltered = false
-
     func stopScan() {
         queue.async { self.finishScan() }
     }
