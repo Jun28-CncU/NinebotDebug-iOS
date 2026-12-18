@@ -438,6 +438,8 @@ enum FirmwareCatalog {
         for case let url? in candidates {
             if let data = try? Data(contentsOf: url), !data.isEmpty { return data }
         }
+        // 未直接打包的派生固件：按 delta 补丁从 base 重建
+        if let rebuilt = FirmwareDeltas.rebuild(fileName) { return rebuilt }
         return nil
     }
 
