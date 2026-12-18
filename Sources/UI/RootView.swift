@@ -4,12 +4,12 @@ import UniformTypeIdentifiers
 
 struct RootView: View {
     @StateObject private var model = AppModel()
-    @State private var foldAdvanced = UserDefaults.standard.bool(forKey: "fold.foldAdvanced")
-    @State private var foldLights = UserDefaults.standard.bool(forKey: "fold.foldLights")
-    @State private var foldLighting = UserDefaults.standard.bool(forKey: "fold.foldLighting")
-    @State private var foldF7 = UserDefaults.standard.bool(forKey: "fold.foldF7")
-    @State private var foldPowerDiag = UserDefaults.standard.bool(forKey: "fold.foldPowerDiag")
-    @State private var foldPowerPeak = UserDefaults.standard.bool(forKey: "fold.foldPowerPeak")
+    @State private var foldAdvanced = false
+    @State private var foldLights = false
+    @State private var foldLighting = false
+    @State private var foldF7 = false
+    @State private var foldPowerDiag = false
+    @State private var foldPowerPeak = false
     @State private var importingDIS = false
     @State private var importingTFT = false
 
@@ -75,12 +75,6 @@ struct RootView: View {
                     .padding(.top, 8)
                 }
             }
-            .onChange(of: foldLights) { UserDefaults.standard.set($0, forKey: "fold.foldLights") }
-            .onChange(of: foldAdvanced) { UserDefaults.standard.set($0, forKey: "fold.foldAdvanced") }
-            .onChange(of: foldLighting) { UserDefaults.standard.set($0, forKey: "fold.foldLighting") }
-            .onChange(of: foldF7) { UserDefaults.standard.set($0, forKey: "fold.foldF7") }
-            .onChange(of: foldPowerDiag) { UserDefaults.standard.set($0, forKey: "fold.foldPowerDiag") }
-            .onChange(of: foldPowerPeak) { UserDefaults.standard.set($0, forKey: "fold.foldPowerPeak") }
             .navigationTitle("No.9调试")
             .alert(item: $model.alert) { state in
                 Alert(title: Text(state.title), message: Text(state.message), dismissButton: .default(Text("好")))
