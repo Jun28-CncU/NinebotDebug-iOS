@@ -5,7 +5,8 @@ import UniformTypeIdentifiers
 struct RootView: View {
     @StateObject private var model = AppModel()
     @State private var foldAdvanced = false
-    @State private var foldLights = false
+    @State private var foldLightBar = false
+    @State private var foldThrottle = false
     @State private var foldLighting = false
     @State private var foldF7 = false
     @State private var foldPowerDiag = false
@@ -532,7 +533,8 @@ struct RootView: View {
 
     private var lightsSection: some View {
         Section {
-            DisclosureGroup("灯条 · 油门爆闪", isExpanded: animatedBinding($foldLights)) {
+            DisclosureGroup("灯条", isExpanded: animatedBinding($foldLightBar)) {
+
         ColorPicker("颜色", selection: $model.lastRGB, supportsOpacity: false)
         Button {
             model.setHandleLight(model.lastRGB)
@@ -561,6 +563,8 @@ struct RootView: View {
                 set: { model.rgbUseResponseWrite = !$0 }
             ))
         }
+            }
+            DisclosureGroup("油门爆闪", isExpanded: animatedBinding($foldThrottle)) {
         Button {
             model.readThrottle()
         } label: {
@@ -635,12 +639,11 @@ struct RootView: View {
             .disabled(model.throttleBusy)
             }
         } header: {
-            Text("灯光")
+            Text("灯条与油门爆闪")
         } footer: {
             Text("连接并认证后才能读取或写入。灯条命令即时生效；油门爆闪需要先刷灯效固件 v14。")
         }
     }
-
 
     private func preset(_ name: String, _ color: Color) -> some View {
         Button {
