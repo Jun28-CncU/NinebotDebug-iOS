@@ -30,11 +30,6 @@ struct RootView: View {
                 connectionSection
                 authSection
                 writeSection
-                if model.profile.hasTFT {
-                    tftSection
-                } else if model.profile == .f2z110max {
-                    tftUnavailableSection
-                }
                 if model.profile == .mz3_30 {
                     mz3Section
                 }
@@ -42,12 +37,6 @@ struct RootView: View {
                     lightsSection
                 }
                 if model.profile == .mzmix2024 {
-                    Button {
-                        model.requestWrite(.tftPowerPanel)
-                    } label: {
-                        writeLabel("TFT 功率面板 v17", FirmwareCatalog.mzMixPowerPanelV17.fileName, symbol: "gauge.with.dots.needle.67percent")
-                    }
-                    .disabled(!canWrite)
                     extraSection
                 }
                 if model.busy || !model.stage.isEmpty {
@@ -422,6 +411,50 @@ struct RootView: View {
                         Label("写入自定义 DIS", systemImage: "exclamationmark.triangle")
                     }
                 }
+
+                if model.profile.hasTFT {
+                    Button {
+                        model.requestWrite(.tftStock)
+                    } label: {
+                        writeLabel("恢复 TFT 原厂",
+                                   FirmwareCatalog.tft(for: model.profile)?.fileName,
+                                   symbol: "rectangle.on.rectangle")
+                    }
+                    .disabled(!canWrite)
+
+                    Button {
+                        importingTFT = true
+                    } label: {
+                        Label {
+                            Text(model.customTFT.map { "自定义 TFT：\($0.name)" } ?? "选择自定义 TFT 文件")
+                        } icon: {
+                            IconTile(symbol: "folder")
+                        }
+                    }
+
+                    if model.customTFT != nil {
+                        Button(role: .destructive) {
+                            model.requestWrite(.customTFT)
+                        } label: {
+                            Label("写入自定义 TFT", systemImage: "exclamationmark.octagon")
+                        }
+                    }
+                } else if model.profile == .f2z110max {
+                    Text("F2z 110 Max 没有 TFT 资产，只提供 DIS 2401 原厂与显示解锁。")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+
+                if model.profile == .mzmix2024 {
+                    Button {
+                        model.requestWrite(.tftPowerPanel)
+                    } label: {
+                        writeLabel("TFT 功率面板 v17",
+                                   FirmwareCatalog.mzMixPowerPanelV17.fileName,
+                                   symbol: "gauge.with.dots.needle.67percent")
+                    }
+                    .disabled(!canWrite)
+                }
             } else {
                 HStack(spacing: 10) {
                     Image(systemName: "lock.fill").foregroundStyle(.secondary)
@@ -484,50 +517,7 @@ struct RootView: View {
 
     // MARK: - TFT
 
-    private var tftSection: some View {
-        Section {
-            Button {
-                model.requestWrite(.tftStock)
-            } label: {
-                writeLabel("恢复 TFT 原厂",
-                           FirmwareCatalog.tft(for: model.profile)?.fileName,
-                           symbol: "rectangle.on.rectangle")
-            }
-            .disabled(!canWrite)
 
-            Button {
-                importingTFT = true
-            } label: {
-                Label {
-                    Text(model.customTFT.map { "自定义 TFT：\($0.name)" } ?? "选择自定义 TFT 文件")
-                } icon: {
-                    IconTile(symbol: "folder")
-                }
-            }
-
-            if model.customTFT != nil {
-                Button(role: .destructive) {
-                    model.requestWrite(.customTFT)
-                } label: {
-                    Label("写入自定义 TFT", systemImage: "exclamationmark.octagon")
-                }
-            }
-        } header: {
-            Text("TFT · 板 0x23")
-        } footer: {
-            Text("TFT 写错可能导致仪表无法启动。")
-        }
-    }
-
-    private var tftUnavailableSection: some View {
-        Section {
-            Text("F2z 110 Max 没有 TFT 资产，只提供 DIS 2401 原厂与显示解锁。")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-        } header: {
-            Text("TFT")
-        }
-    }
 
     // MARK: - 灯条
 
