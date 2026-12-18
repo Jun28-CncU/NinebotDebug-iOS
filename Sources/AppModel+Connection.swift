@@ -59,14 +59,6 @@ extension AppModel {
     }
 
     /// 离开仪表调试页时调用：停掉扫描，避免后台继续占着 BLE
-    func stopScanIfNeeded() {
-        if scanning {
-            client.stopScan()
-            scanning = false
-        }
-        showScanSheet = false
-    }
-
     func disconnect() {
         stopKeepAlive()
         client.disconnect()

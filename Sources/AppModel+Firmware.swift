@@ -238,7 +238,19 @@ extension AppModel {
 
     // MARK: - 自检
 
-    func runSelfTest() {
+    private var selfTestCacheKey: String {
+        let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
+        return "selftest.passed." + v
+    }
+
+    func runSelfTest(force: Bool = false) {
+        // 同一构建的协议自检结果（TEA 往返 + Encryption2）是确定的，缓存下来，重启不再重算
+        let key = selfTestCacheKey
+        if !force, let cached = UserDefaults.standard.array(forKey: key) as? [String], !cached.isEmpty {
+            selfTestLines = cached
+            selfTestOK = true
+            return
+        }
         selfTestLines = ["正在运行…"]
         selfTestOK = nil
         Task {
@@ -247,6 +259,7 @@ extension AppModel {
             }.value
             selfTestLines = result.lines
             selfTestOK = result.passed
+            if result.passed { UserDefaults.standard.set(result.lines, forKey: key) }
             appendLog("[SELFTEST] \(result.passed ? "PASS" : "FAIL") · " + result.lines.joined(separator: " | "))
         }
     }

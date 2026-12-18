@@ -1055,7 +1055,7 @@ struct RootView: View {
             }
 
             Button {
-                model.runSelfTest()
+                model.runSelfTest(force: true)
             } label: {
                 Label {
                     Text("协议自检")
