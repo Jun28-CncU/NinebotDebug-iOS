@@ -77,3 +77,4 @@ jobs:
             安装：Filza / Sileo 打开 deb，或 `dpkg -i`。
           files: KeyboardBar/${{ steps.pkg.outputs.deb }}
           fail_on_unmatched_files: true
+          prerelease: true   # 不要抢占 releases/latest（No.9 的固定下载地址依赖它）
