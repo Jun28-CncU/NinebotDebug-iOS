@@ -93,7 +93,7 @@ jobs:
           name: No.9调试 ${{ env.MARKETING_VERSION }}
           bodyFile: RELEASE_NOTES.md
           artifacts: No.9.ipa
-          token: ${{ secrets.GITHUB_TOKEN }}
+          token: ${{ secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
 
       - name: Prune old releases (keep 5)
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
